@@ -1,0 +1,2 @@
+accuracy,balanced_accuracy,precision,recall,f1_score,roc_auc,average_precision,true_negative,false_positive,false_negative,true_positive,specificity,training_time_s,training_records,testing_records,actual_anomalies,predicted_anomalies,contamination
+0.9844931506849315,0.8045935295235312,0.6285329744279946,0.6169088507265522,0.6226666666666667,0.983622958422802,0.7035876323030513,35467,276,290,467,0.9922782083205103,7.386005999986082,216200,36500,757,743,0.02

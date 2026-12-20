@@ -1,0 +1,5 @@
+season,total_consumption_kwh,average_daily_kwh,average_temperature_c,maximum_daily_kwh,anomaly_records,total_records,anomaly_rate_pct
+Autumn,738108.498,11.587,17.407,55.357,1254,63700,1.969
+Spring,790749.13,12.279,14.066,70.059,1321,64400,2.051
+Summer,833261.481,12.939,26.548,58.466,1284,64400,1.994
+Winter,953783.293,15.092,6.94,72.918,1260,63200,1.994

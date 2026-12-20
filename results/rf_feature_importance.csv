@@ -1,0 +1,28 @@
+feature,importance,rank
+numeric__rolling_mean_7,0.6541470765966068,1
+numeric__rolling_mean_30,0.13999408126482135,2
+numeric__temperature_c,0.04927559207202228,3
+numeric__lag_1,0.036086892085880104,4
+numeric__heating_degree,0.030355480726613024,5
+numeric__cooling_degree,0.01730080550796008,6
+numeric__rolling_std_7,0.01371878362810683,7
+numeric__house_area_m2,0.011618791698529128,8
+numeric__appliance_count,0.009236867740247408,9
+numeric__rolling_std_30,0.006237166639098396,10
+numeric__lag_7,0.006160760121285926,11
+numeric__household_size,0.005909648711231883,12
+numeric__lag_30,0.005403931975214066,13
+numeric__month_sin,0.004217712037426161,14
+numeric__day_sin,0.003395058702623388,15
+numeric__is_weekend,0.002409972220891322,16
+numeric__month_cos,0.0009254225694026915,17
+categorical__season_Autumn,0.0008777080787406232,18
+numeric__day_cos,0.0006524574438677076,19
+categorical__household_type_Large Family,0.00040305827282915784,20
+categorical__household_type_Small Family,0.0003893094415413432,21
+categorical__household_type_Couple,0.0003298567215701054,22
+categorical__season_Winter,0.00028125265269942306,23
+categorical__household_type_Single,0.0002805900602030318,24
+categorical__household_type_Large House,0.0001731146797070731,25
+categorical__season_Spring,0.00011338560500178756,26
+categorical__season_Summer,0.00010522274587908532,27

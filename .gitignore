@@ -1,5 +1,39 @@
+# Python cache
 __pycache__/
 *.pyc
+*.pyo
 .pytest_cache/
-.ipynb_checkpoints/
+
+# Virtual environment
 .venv/
+venv/
+env/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Trained machine learning models
+models/
+*.joblib
+*.pkl
+
+# Large reproducible datasets
+data/daily_consumption.csv
+
+# Large reproducible result files
+results/monthly_bills.csv
+results/regression_predictions.csv
+results/anomaly_predictions.csv
+
+# IDE settings
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example

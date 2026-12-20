@@ -1,0 +1,2 @@
+records,total_kwh,mean_kwh,median_kwh,minimum_kwh,maximum_kwh,std_kwh,variance,p25_kwh,p75_kwh,p95_kwh,coefficient_of_variation_pct
+255700,3315902.4020000002,12.967940563159955,12.326,0.778,72.918,5.318611706814423,28.287630487863428,8.911,16.082,22.463,41.013541671557554

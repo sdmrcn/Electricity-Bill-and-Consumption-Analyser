@@ -1,0 +1,3 @@
+anomaly_type,actual_records,detected_records,detection_rate_pct,correct_direction_pct
+High Consumption,521,360,69.09788867562379,69.09788867562379
+Low Consumption,236,107,45.33898305084746,45.33898305084746
