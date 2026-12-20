@@ -1,87 +1,331 @@
-"""Command-line menu for the Electricity Bill and Consumption Analyser."""
+"""Electricity Bill and Consumption Analyser.
+Programming with Python - Final Project.
+"""
+
+from pathlib import Path
+import subprocess
+import sys
+import math
+import pandas as pd
+
 from src import analysis, report
 from src.bill import calculate_bill
 from src.data_loader import load_consumption
+from src.tariffs import (
+    compare_tariffs,
+    calculate_time_of_use_bill,
+    calculate_savings
+)
 
-DEFAULT_CSV = "data/sample_consumption.csv"
+ROOT = Path(__file__).resolve().parent
+DATA = ROOT / "data"
+RESULTS = ROOT / "results"
 
 MENU = """
-=== Electricity Bill and Consumption Analyser ===
-1. Load data from CSV
-2. Show summary statistics
-3. Calculate bill for a loaded month
-4. Calculate bill for a custom kWh value
-5. Yearly totals
-6. Detect anomalies
-7. Saving suggestion
-8. Save charts to ./charts
-0. Exit
+==================================================
+    ELECTRICITY BILL AND CONSUMPTION ANALYSER
+==================================================
+DATA AND ENERGY ANALYSIS
+ 1. Load and analyse CSV
+ 2. Generate synthetic dataset
+ 3. Advanced consumption analysis
+ 4. Electricity bill and tariff comparison
+ 5. Time-of-use bill calculator
+ 6. Energy saving analysis
+
+MACHINE LEARNING
+ 7. Consumption prediction
+ 8. Anomaly detection
+ 9. Predictive electricity billing
+
+RESULTS AND VALIDATION
+10. Generate visualizations
+11. Display model performance
+12. Run unit tests
+13. Run complete analysis
+
+ 0. Exit
+==================================================
 """
 
+MODULES = {
+    "2": "src.synthetic_data",
+    "3": "src.advanced_analysis",
+    "7": "src.ml_regression",
+    "8": "src.ml_anomaly",
+    "9": "src.predictive_billing",
+    "10": "src.visualization"
+}
 
-def print_bill(bill):
-    labels = [("kwh", "Consumption (kWh)"), ("energy", "Energy cost"),
-              ("distribution", "Distribution fee"), ("energy_fund", "Energy fund"),
-              ("consumption_tax", "Consumption tax"), ("vat", "VAT"), ("total", "TOTAL")]
-    for key, label in labels:
-        print(f"  {label:<20}{bill[key]:>10}")
+REQUIRED_FILES = {
+    "3": [
+        DATA / "daily_consumption.csv",
+        DATA / "monthly_consumption.csv"
+    ],
+    "7": [DATA / "daily_consumption.csv"],
+    "8": [DATA / "daily_consumption.csv"],
+    "9": [RESULTS / "regression_predictions.csv"],
+    "10": [
+        DATA / "daily_consumption.csv",
+        DATA / "monthly_consumption.csv",
+        RESULTS / "tariff_summary.csv",
+        RESULTS / "savings_analysis.csv",
+        RESULTS / "regression_predictions.csv",
+        RESULTS / "regression_metrics.csv",
+        RESULTS / "rf_feature_importance.csv",
+        RESULTS / "anomaly_predictions.csv",
+        RESULTS / "predicted_bills.csv"
+    ]
+}
+
+
+def read_number(prompt, maximum=None):
+    value = float(input(prompt))
+
+    if not math.isfinite(value) or value < 0:
+        raise ValueError("Enter a finite, non-negative value.")
+
+    if maximum is not None and value > maximum:
+        raise ValueError(f"Maximum value is {maximum}.")
+
+    return value
+
+
+def confirm(message):
+    return input(f"{message} [y/N]: ").lower().strip() in {
+        "y", "yes"
+    }
+
+
+def run_module(choice):
+    for path in REQUIRED_FILES.get(choice, []):
+        if not path.is_file() or path.stat().st_size == 0:
+            print(f"Missing or empty file: {path.name}")
+            print("Run the required analysis first.")
+            return False
+
+    result = subprocess.run(
+        [sys.executable, "-m", MODULES[choice]],
+        cwd=ROOT
+    )
+
+    success = result.returncode == 0
+    print("[PASS]" if success else "[FAIL]")
+
+    return success
+
+
+def show_values(values):
+    for key, value in values.items():
+        label = key.replace("_", " ").title()
+
+        if isinstance(value, (int, float)):
+            print(f"{label:<30}: {value:,.2f}")
+        else:
+            print(f"{label:<30}: {value}")
+
+
+def load_csv_menu():
+    default = DATA / "sample_consumption.csv"
+    path = input(f"CSV path [{default}]: ").strip()
+
+    records, errors = load_consumption(
+        path or str(default)
+    )
+
+    for error in errors:
+        print(f"Skipped: {error}")
+
+    if not records:
+        print("No valid records found.")
+        return
+
+    print(f"\nLoaded {len(records)} months.")
+
+    print("\nSUMMARY STATISTICS")
+    show_values(analysis.summarize(records))
+
+    print("\nYEARLY CONSUMPTION")
+    show_values(analysis.yearly_totals(records))
+
+    anomalies = analysis.detect_anomalies(records)
+
+    print("\nDETECTED ANOMALIES")
+    if not anomalies:
+        print("No anomalies found.")
+
+    for item in anomalies:
+        show_values(item)
+
+    print("\nENERGY SAVING SUGGESTION")
+    show_values(analysis.savings_suggestion(records))
+
+    if confirm("Calculate bill for a loaded month"):
+        month = input("Month (YYYY-MM): ").strip()
+
+        match = next(
+            (r for r in records if r["month"] == month),
+            None
+        )
+
+        if match:
+            show_values(calculate_bill(match["kwh"]))
+            print("Educational basic tariff model.")
+        else:
+            print("Month not found.")
+
+    if confirm("Save basic charts"):
+        paths = report.save_all(records, anomalies)
+        show_values(paths)
+
+
+def tariff_menu():
+    kwh = read_number("Monthly consumption (kWh): ")
+
+    print("\nELECTRICITY TARIFF COMPARISON")
+
+    bills = compare_tariffs(kwh)
+
+    for bill in bills:
+        print(
+            f"{bill['tariff_name']:<25}"
+            f"{bill['total']:>12,.2f} TL"
+        )
+
+    print("\nLOWEST SIMULATED BILL")
+    show_values({
+        key: value
+        for key, value in bills[0].items()
+        if isinstance(value, (str, int, float))
+    })
+
+    print("\nFictional educational tariffs.")
+    print("TOU assumes 45% day, 35% peak, 20% night.")
+
+
+def time_of_use_menu():
+    day = read_number("Day consumption (kWh): ")
+    peak = read_number("Peak consumption (kWh): ")
+    night = read_number("Night consumption (kWh): ")
+
+    bill = calculate_time_of_use_bill(day, peak, night)
+
+    show_values(bill)
+    print("Fictional educational tariff.")
+
+
+def savings_menu():
+    kwh = read_number("Monthly consumption (kWh): ")
+    reduction = read_number("Reduction (%): ", 100)
+
+    tariffs = {
+        "1": "tiered",
+        "2": "fixed",
+        "3": "residential",
+        "4": "commercial"
+    }
+
+    for key, tariff in tariffs.items():
+        print(f"{key}. {tariff.title()}")
+
+    choice = input("Select tariff [1]: ").strip() or "1"
+
+    if choice not in tariffs:
+        raise ValueError("Invalid tariff.")
+
+    result = calculate_savings(
+        kwh, reduction, tariffs[choice]
+    )
+
+    show_values(result)
+    print("Annual saving assumes 12 identical months.")
+
+
+def display_performance():
+    files = [
+        "regression_metrics.csv",
+        "anomaly_metrics.csv",
+        "bill_prediction_metrics.csv"
+    ]
+
+    for filename in files:
+        path = RESULTS / filename
+
+        print(f"\n{filename.upper()}")
+
+        if path.exists():
+            data = pd.read_csv(path)
+            print(data.round(4).to_string(index=False))
+        else:
+            print("Run the corresponding analysis first.")
+
+    print("\nResults are based on synthetic data.")
+
+
+def run_tests():
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", "-W", "default"],
+        cwd=ROOT
+    )
+
+    return result.returncode == 0
+
+
+def run_pipeline():
+    if not confirm("Regenerate data and retrain all models"):
+        return
+
+    for choice in ["2", "3", "7", "8", "9", "10"]:
+        if not run_module(choice):
+            print("Pipeline stopped.")
+            return
+
+    if run_tests():
+        print("COMPLETE PIPELINE: PASS")
+    else:
+        print("COMPLETE PIPELINE: REVIEW REQUIRED")
 
 
 def main():
-    records = []
+    actions = {
+        "1": load_csv_menu,
+        "4": tariff_menu,
+        "5": time_of_use_menu,
+        "6": savings_menu,
+        "11": display_performance,
+        "12": run_tests,
+        "13": run_pipeline
+    }
+
     while True:
         print(MENU)
-        choice = input("Choose: ").strip()
-        if choice == "0":
-            print("Goodbye!")
-            break
-        if choice == "1":
-            path = input(f"CSV path [{DEFAULT_CSV}]: ").strip() or DEFAULT_CSV
-            try:
-                records, errors = load_consumption(path)
-            except (OSError, ValueError) as exc:
-                print(f"Could not load file: {exc}")
-                continue
-            print(f"Loaded {len(records)} months.")
-            for err in errors:
-                print(f"  skipped {err}")
-        elif choice in {"2", "3", "5", "6", "7", "8"} and not records:
-            print("Please load data first (option 1).")
-        elif choice == "2":
-            for key, value in analysis.summarize(records).items():
-                print(f"  {key}: {value}")
-        elif choice == "3":
-            month = input("Month (YYYY-MM): ").strip()
-            match = [r for r in records if r["month"] == month]
-            if match:
-                print_bill(calculate_bill(match[0]["kwh"]))
+
+        try:
+            choice = input("Enter your choice: ").strip()
+
+            if choice == "0":
+                print("Goodbye!")
+                break
+
+            elif choice in actions:
+                actions[choice]()
+
+            elif choice in MODULES:
+                if choice in {"2", "7", "8"}:
+                    if not confirm("Generate or replace results"):
+                        continue
+
+                run_module(choice)
+
             else:
-                print("Month not found.")
-        elif choice == "4":
-            try:
-                print_bill(calculate_bill(float(input("kWh: "))))
-            except ValueError as exc:
-                print(f"Invalid input: {exc}")
-        elif choice == "5":
-            for year, total in analysis.yearly_totals(records).items():
-                print(f"  {year}: {total} kWh")
-        elif choice == "6":
-            anomalies = analysis.detect_anomalies(records)
-            if not anomalies:
-                print("No anomalies found.")
-            for a in anomalies:
-                print(f"  {a['month']}: {a['kwh']} kWh (expected ~{a['expected_kwh']}, {a['deviation_pct']:+}%)")
-        elif choice == "7":
-            result = analysis.savings_suggestion(records)
-            print(f"If the {len(result['items'])} highest months used {result['reduction_pct']:.0f}% less:")
-            for item in result["items"]:
-                print(f"  {item['month']}: save {item['saving']} TL")
-            print(f"  Total saving: {result['total_saving']} TL")
-        elif choice == "8":
-            paths = report.save_all(records, analysis.detect_anomalies(records))
-            print("Saved:", ", ".join(paths.values()))
-        else:
-            print("Invalid choice.")
+                print("Invalid choice.")
+
+        except (ValueError, OSError, ArithmeticError, KeyError) as error:
+            print(f"Error: {error}")
+
+        except (KeyboardInterrupt, EOFError):
+            print("\nProgram closed.")
+            break
 
 
 if __name__ == "__main__":

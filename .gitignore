@@ -37,3 +37,9 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+# Local backup files
+*.backup
+*.bak
+
+# Large generated billing results
+results/predicted_bills.csv
