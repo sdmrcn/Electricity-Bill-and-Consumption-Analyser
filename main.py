@@ -127,6 +127,7 @@ def show_values(values):
 
 def load_csv_menu():
     default = DATA / "sample_consumption.csv"
+    print("Load a single-household CSV with one record per month (YYYY-MM).")
     path = input(f"CSV path [{default}]: ").strip()
 
     records, errors = load_consumption(

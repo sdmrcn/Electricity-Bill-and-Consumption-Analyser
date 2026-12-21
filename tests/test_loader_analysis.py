@@ -38,3 +38,29 @@ def test_anomaly_detected_only_for_outlier():
 def test_savings_positive():
     recs = make({2023: [(1, 500), (2, 400), (3, 300), (4, 100)]})
     assert savings_suggestion(recs)["total_saving"] > 0
+
+
+@pytest.mark.parametrize("value", ["nan", "inf", "-inf"])
+def test_loader_rejects_nonfinite_consumption(tmp_path, value):
+    f = tmp_path / "invalid.csv"
+    f.write_text(f"month,consumption_kwh\n2024-01,{value}\n2024-02,0\n")
+    records, errors = load_consumption(f)
+    assert records == [{"month": "2024-02", "kwh": 0.0}]
+    assert len(errors) == 1
+
+
+def test_loader_rejects_noncanonical_month(tmp_path):
+    f = tmp_path / "invalid_month.csv"
+    f.write_text("month,consumption_kwh\n2024-1,100\n2024-01,120\n")
+    records, errors = load_consumption(f)
+    assert records == [{"month": "2024-01", "kwh": 120.0}]
+    assert len(errors) == 1
+
+
+def test_zero_baseline_in_anomaly_detection():
+    recs = make({2023: [(5, 0)], 2024: [(5, 0)], 2025: [(5, 20)]})
+    assert detect_anomalies(recs) == [
+        {"month": "2025-05", "kwh": 20, "expected_kwh": 0,
+         "deviation_pct": None}
+    ]
+    assert detect_anomalies(make({2023: [(5, 0)], 2024: [(5, 0)], 2025: [(5, 0)]})) == []

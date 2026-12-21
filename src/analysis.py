@@ -60,11 +60,16 @@ def detect_anomalies(records, tolerance=0.30, min_years=3):
         if len(values) < min_years:
             continue
         expected = median(values)
-        deviation = (r["kwh"] - expected) / expected
-        if abs(deviation) > tolerance:
+        # A positive observation against a zero baseline is unusual, but
+        # a relative percentage cannot be defined.
+        deviation = ((r["kwh"] - expected) / expected
+                     if expected > 0 else None)
+        if ((deviation is None and r["kwh"] > 0)
+                or (deviation is not None and abs(deviation) > tolerance)):
             anomalies.append({"month": r["month"], "kwh": r["kwh"],
                               "expected_kwh": round(expected, 1),
-                              "deviation_pct": round(deviation * 100, 1)})
+                              "deviation_pct": (round(deviation * 100, 1)
+                                                if deviation is not None else None)})
     return anomalies
 
 

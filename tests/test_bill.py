@@ -24,3 +24,9 @@ def test_tiers_are_cumulative():
 def test_negative_raises():
     with pytest.raises(ValueError):
         calculate_bill(-1)
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_nonfinite_consumption_raises(value):
+    with pytest.raises(ValueError):
+        calculate_bill(value)

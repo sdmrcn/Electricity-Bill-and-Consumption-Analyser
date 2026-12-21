@@ -1,5 +1,6 @@
 """Read and validate consumption data from a CSV file."""
 import csv
+import math
 from datetime import datetime
 
 REQUIRED_COLUMNS = {"month", "consumption_kwh"}
@@ -20,8 +21,12 @@ def load_consumption(path):
         for line_no, row in enumerate(reader, start=2):
             try:
                 month = (row["month"] or "").strip()
+                if len(month) != 7 or month[4] != "-":
+                    raise ValueError("month must use YYYY-MM")
                 datetime.strptime(month, "%Y-%m")
                 kwh = float(row["consumption_kwh"])
+                if not math.isfinite(kwh):
+                    raise ValueError("consumption must be finite")
                 if kwh < 0:
                     raise ValueError("negative consumption")
                 if month in seen:

@@ -39,7 +39,7 @@ The application supports five electricity tariff models: fixed-rate, tiered, res
 
 Historical Moving Average, Linear Regression, and Random Forest are used for daily consumption forecasting. Isolation Forest is used for anomaly detection.
 
-The models are evaluated using a chronological data split, with 216,200 training records from 2020–2025 and 36,500 testing records from 2026.
+The models are evaluated using a chronological data split, with 216,200 usable training records from 2020–2025 (after a 30-day feature warm-up per household) and 36,500 testing records from 2026.
 
 ## 4. Python Concepts and Libraries
 
@@ -77,7 +77,7 @@ Random Forest achieved the best daily forecasting performance, while the histori
 
 Isolation Forest achieved 62.85% precision, 61.69% recall, and a 62.27% F1-score.
 
-The application generates 16 analytical figures and successfully passed 187 local unit tests. The project was also executed in Google Colab.
+The application includes 16 analytical figures. The final submission passed 195 unit tests (187 original tests plus 8 new edge-case tests). All seven code cells of the final notebook were executed successfully in saved-results mode. Regression, anomaly and billing metrics were independently recomputed from the included prediction CSV files. The earlier demonstration was also executed in Google Colab. See `VALIDATION.md` for the scope of these checks.
 
 ![Machine Learning Performance](figures/13_ml_performance.png)
 
@@ -85,7 +85,17 @@ The application generates 16 analytical figures and successfully passed 187 loca
 
 ## 6. Installation and Usage
 
-Clone the repository and navigate to the project directory:
+Extract the submission ZIP and open the inner project directory in VS Code. It contains `main.py`, `src/`, `data/`, `results/`, `models/`, `figures/` and the notebook.
+
+Create a fresh Python environment (recommended: Python 3.12). In Windows PowerShell, run:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe main.py
+```
+
+Alternatively, clone the repository (make sure it contains the final submission revision) and navigate to the project directory:
 
 ```bash
 git clone https://github.com/sdmrcn/Electricity-Bill-and-Consumption-Analyser.git
@@ -104,7 +114,9 @@ Run the application:
 python main.py
 ```
 
-Select option 13 to execute the complete analysis pipeline and generate the required datasets, models, and results.
+The included datasets, trained models, CSV results, and figures are ready for demonstration. Select option 11 to see saved model performance. Option 1 expects a single-household CSV with exactly one record per month (`month,consumption_kwh`); option 3 analyses the multi-household datasets. Select option 13 and confirm only when you intend to regenerate all data, retrain the models, overwrite the saved results, and run the tests.
+
+The included Joblib model files are snapshots from the original training environment (scikit-learn 1.10.0, as recorded in the original environment metadata). They are not loaded by the demonstration. Regenerate models with option 13 for the installed library versions instead of assuming cross-version pickle compatibility.
 
 Run automated tests:
 
@@ -114,7 +126,9 @@ python -m pytest -q
 
 ## 7. Google Colab and Video Presentation
 
-**Google Colab Notebook:**
+**Notebook:** Open `Electricity_Analyser_Demo.ipynb` inside the extracted project folder in VS Code/Jupyter, using the project's Python environment. If running in Colab, upload and extract the complete ZIP in `/content` and open the included notebook. Run cells in order. The default uses included results, so the demonstration does not need to retrain Random Forest. Set `REGENERATE = True` in the setup cell to rebuild the full analysis.
+
+**Google Colab Notebook (GitHub revision must be updated first):**
 
 [Open in Google Colab](https://colab.research.google.com/github/sdmrcn/Electricity-Bill-and-Consumption-Analyser/blob/main/Electricity_Analyser_Demo.ipynb)
 
@@ -136,6 +150,6 @@ Generative AI assistance was used during project planning, code development, deb
 
 The project demonstrates the practical application of Python programming to electricity consumption analysis, billing calculations, statistical analysis, and machine learning.
 
-The dataset and electricity tariffs are synthetic and illustrative. The forecasting method uses rolling daily predictions based on historical observations. Therefore, the results do not represent official electricity bills or validated real-world forecasts.
+The dataset and electricity tariffs are synthetic and illustrative. The forecasting method uses rolling daily predictions based on prior observations and assumes the forecast-day temperature is available. Monthly bills are retrospective aggregations of rolling daily predictions, not fixed-origin annual forecasts. Therefore, the results do not represent official electricity bills or validated real-world forecasts.
 
 Future improvements may include real smart meter data, official electricity tariffs, and real-world model validation.
