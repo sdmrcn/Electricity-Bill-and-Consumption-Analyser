@@ -136,7 +136,7 @@ python -m pytest -q
 
 **Notebook:** Open `Electricity_Analyser_Demo.ipynb` inside the extracted project folder in VS Code/Jupyter, using the project's Python environment. If running in Colab, upload and extract the complete ZIP in `/content` and open the included notebook. Run cells in order. The default uses included results, so the demonstration does not need to retrain Random Forest. Set `REGENERATE = True` in the setup cell to rebuild the full analysis.
 
-**Google Colab Notebook (GitHub revision must be updated first):**
+**Google Colab Notebook:
 
 [Open in Google Colab](https://colab.research.google.com/github/sdmrcn/Electricity-Bill-and-Consumption-Analyser/blob/main/Electricity_Analyser_Demo.ipynb)
 
