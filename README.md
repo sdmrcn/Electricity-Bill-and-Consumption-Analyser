@@ -131,6 +131,7 @@ Run automated tests:
 ```bash
 python -m pytest -q
 ```
+Large reproducible datasets, generated prediction files and trained model files are excluded from GitHub to keep the repository manageable. These files can be regenerated using menu option 13 or the Google Colab notebook.
 
 ## 7. Google Colab and Video Presentation
 
