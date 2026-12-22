@@ -103,7 +103,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe main.py
 ```
 
-Alternatively, clone the repository (make sure it contains the final submission revision) and navigate to the project directory:
+Alternatively, clone the repository and navigate to the project directory:
 
 ```bash
 git clone https://github.com/sdmrcn/Electricity-Bill-and-Consumption-Analyser.git
@@ -143,8 +143,6 @@ Large reproducible datasets, generated prediction files and trained model files 
 
 **Video Presentation:**
 
-- Language: English
-- Duration: 5 minutes
 - Google Drive Link: To be added before submission.
 
 ## 8. Individual Contribution and AI Usage
