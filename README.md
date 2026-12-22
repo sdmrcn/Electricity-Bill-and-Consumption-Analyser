@@ -43,16 +43,24 @@ The models are evaluated using a chronological data split, with 216,200 usable t
 
 ## 4. Python Concepts and Libraries
 
-The project demonstrates:
+### External Libraries and Tools
 
-- Variables, data types, and operators
-- Conditional statements and loops
-- Lists, tuples, and dictionaries
-- Functions, modules, and packages
-- File handling and exception handling
-- Input validation and unit testing
+| Library / Tool | Purpose |
+|---|---|
+| NumPy | Numerical calculations |
+| Pandas | Data processing and statistical analysis |
+| Matplotlib | Data visualization |
+| Seaborn | Statistical visualization |
+| Scikit-learn | Machine learning and anomaly detection |
+| Joblib | Saving trained machine learning models |
+| Pytest | Automated unit testing |
+| Google Colab | Interactive project demonstration |
+| ChatGPT | AI-assisted coding, debugging, testing and documentation |
 
-**Libraries:** NumPy, Pandas, Matplotlib, Seaborn, Scikit-learn, Joblib, and Pytest.
+Artificial intelligence assistance was used during development.
+The application performs its calculations, statistical analysis
+and machine learning locally in Python without relying on an
+external AI service at runtime.
 
 ## 5. Results and Validation
 
