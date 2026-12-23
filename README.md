@@ -143,7 +143,7 @@ Large reproducible datasets, generated prediction files and trained model files 
 
 **Video Presentation:**
 
-- Google Drive Link: To be added before submission.
+- Google Drive Link:
 
 ## 8. Individual Contribution and AI Usage
 
@@ -151,7 +151,7 @@ This project was completed as an individual course project by Şerife Sude Merca
 
 Project responsibilities included implementation, data analysis, testing, debugging, visualization, documentation, and repository management.
 
-Generative AI assistance was used during project planning, code development, debugging, test preparation, and documentation. The student executed the application, tested its functionality, and reviewed the results.
+Generative AI assistance was used during project planning, code development, debugging, test preparation. The student executed the application, tested its functionality, and reviewed the results.
 
 ## 9. Conclusion and Limitations
 
