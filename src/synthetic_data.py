@@ -278,6 +278,7 @@ def aggregate_monthly(daily):
 
 def save_datasets():
 
+    """Generate the fictional dataset, aggregate monthly totals, save both CSVs and report coverage checks."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
     daily = generate_dataset()

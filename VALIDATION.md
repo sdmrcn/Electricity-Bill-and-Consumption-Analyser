@@ -1,50 +1,114 @@
-# Final Submission Validation
+# Project Validation
 
-## Scope
+## 1. Validation Scope
 
-- The original uploaded project and notebook were not modified.
-- The current notebook replaces the obsolete notebook in the ZIP; the notebook works from the extracted project directory and can reuse the included results. All seven code cells were executed in saved-results mode.
-- The original datasets, trained model snapshots, result CSVs and 16 figures were retained. Full Random Forest and Isolation Forest retraining and a fresh Google Colab execution were not performed for this cleanup.
-- The GitHub repository was not modified. The video presentation link remains to be supplied by the student.
+The project is developed in Python using Visual Studio Code and maintained on GitHub.
 
-## Checks performed
+Validation covers electricity billing, data processing, statistical analysis, machine learning, visualization and the Streamlit interface.
+
+The earlier backend validation retained the existing generated datasets, prediction results and trained model snapshots. Full model retraining was not performed during that validation.
+
+## 2. Automated Test Results
+
+| Test Category | Passed |
+|---|---:|
+| Initial backend tests | 187 / 187 |
+| Additional backend tests | 8 / 8 |
+| Streamlit dashboard tests | 14 / 14 |
+| Final total | 209 / 209 |
+
+Final local test result:
+
+```text
+209 passed, 11 warnings in 16.81s
+```
+
+The warnings concern NumPy timedelta deprecation in the machine learning feature-processing module. No tests failed.
+
+## 3. Scientific and Numerical Validation
 
 | Check | Result |
 |---|---|
-| Original unit tests | 187 / 187 passed |
-| Final unit tests | 195 / 195 passed |
-| Notebook code cells | 7 / 7 executed successfully |
-| Synthetic dataset regeneration in memory | Matched saved consumption values and monthly totals |
 | Households | 100 |
 | Daily records | 255,700 |
 | Monthly records | 8,400 |
 | Synthetic anomalies | 5,119 |
-| Missing / negative consumption values | 0 / 0 |
-| Daily and monthly total energy | 3,315,902.402 kWh each |
-| Chronological split | 216,200 training / 36,500 testing records |
-| Regression metrics | MAE, RMSE, R² and MAPE reproduced from saved predictions |
-| Anomaly metrics | Precision, recall, F1, accuracy, balanced accuracy and ROC AUC reproduced |
-| Billing predictions | 18,000 rows; MAE and RMSE reproduced for all 15 model/tariff combinations |
-| PNG figures | 16 / 16 decoded and verified |
-| Interactive CLI smoke checks | Options 1, 4, 5, 6, 11, 0 passed |
+| Missing consumption values | 0 |
+| Negative consumption values | 0 |
+| Total energy | 3,315,902.402 kWh |
+| Training records | 216,200 |
+| Testing records | 36,500 |
+| Billing prediction records | 18,000 |
 
-## Input-validation corrections
+Earlier validation reproduced the regression, anomaly detection and billing evaluation metrics from the saved prediction files.
 
-- Reject NaN and infinity in monthly CSV consumption and basic bill calculation.
-- Reject noncanonical month strings (the required format is YYYY-MM).
-- Handle a zero historical median in monthly anomaly detection without division by zero. A positive value against a zero baseline is flagged; the percentage is undefined and returned as None.
-- Added eight tests for these edge cases; existing calculations for valid inputs are unchanged.
+Synthetic dataset regeneration matched the saved consumption values and monthly totals.
 
-## Validation environment
+All 16 analytical PNG figures were successfully decoded and verified.
 
-Python 3.12.16; pytest 9.2.0 (used from the archived environment's pure-Python test tooling).
+## 4. Interface Validation
 
-- numpy: 2.3.5
-- pandas: 2.2.3
-- matplotlib: 3.10.8
-- seaborn: 0.13.2
-- scikit-learn: 1.8.0
-- joblib: 1.5.3
-- scipy: 1.17.0
+The original CLI underwent interactive smoke checks for options 1, 4, 5, 6, 11 and 0.
 
-The original recorded model outputs were retained rather than silently replaced with newly trained models. Library versions can affect new training results and model serialization. The supplied trained model snapshots are not required for the saved-results demonstration.
+The Streamlit dashboard was tested using automated interface tests and browser checks on the development copy.
+
+The dashboard includes:
+
+- Overview
+- Consumption Analysis
+- Bills & Tariffs
+- Energy Savings
+- Model Performance
+- Anomaly Detection
+
+The dashboard also launched successfully in the student's local Windows environment, where the anomaly detection results were displayed.
+
+The interface reuses the existing Python modules rather than duplicating their calculation logic.
+
+## 5. Input Validation
+
+The application includes input validation for:
+
+- Missing or invalid CSV values
+- Negative electricity consumption
+- NaN and infinite numerical values
+- Noncanonical month strings
+- Zero historical medians in monthly anomaly detection
+- Missing generated data and result files
+
+## 6. Notebook Validation
+
+During earlier validation, all seven notebook code cells were executed successfully in saved-results mode.
+
+The Colab notebook remains available as an optional demonstration. Visual Studio Code is the primary development and execution environment.
+
+## 7. Reproducibility
+
+Large generated datasets, prediction files and trained models are excluded from GitHub.
+
+To regenerate the required outputs:
+
+```bash
+python main.py
+```
+
+Select option 13 and confirm with `y`.
+
+To run all automated tests:
+
+```bash
+python -m pip install -r requirements-ui.txt
+python -m pytest -q
+```
+
+Library versions can affect model training results and serialization. Small numerical differences may occur between environments.
+
+## 8. Limitations
+
+All household data and electricity tariff rates are synthetic and illustrative.
+
+Forecasting results do not constitute independently validated real-world electricity predictions.
+
+Statistical anomalies do not establish physical equipment faults.
+
+The application operates locally in Python without requiring an external AI service at runtime.

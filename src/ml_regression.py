@@ -214,6 +214,7 @@ def train_model(model, X_train, y_train):
 
 def save_feature_importance(model):
 
+    """Map transformed feature names to Random Forest importances, rank them and save the table."""
     preprocessor = model.named_steps[
         "preprocessor"
     ]
@@ -250,6 +251,7 @@ def save_feature_importance(model):
 
 def run_regression():
 
+    """Evaluate the historical baseline, train regression models on earlier data, and save test predictions and metrics."""
     MODELS_DIR.mkdir(
         parents=True, exist_ok=True
     )

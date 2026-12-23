@@ -66,6 +66,7 @@ FORBIDDEN_FEATURES = {
 
 def load_daily_data():
 
+    """Load the generated household-level daily observations with parsed dates."""
     return pd.read_csv(
         DATA_DIR / "daily_consumption.csv",
         parse_dates=["date"]
@@ -74,6 +75,7 @@ def load_daily_data():
 
 def build_features(daily):
 
+    """Build calendar, temperature and backward-looking lag and rolling features per household."""
     data = daily.copy()
 
     data["date"] = pd.to_datetime(
@@ -173,6 +175,7 @@ def build_features(daily):
 
 def prepare_dataset(daily):
 
+    """Remove incomplete feature rows and check finite values and forbidden leakage-prone columns."""
     data = build_features(daily)
 
     data = data.dropna(
@@ -208,6 +211,7 @@ def chronological_split(
     test_start=TEST_START
 ):
 
+    """Separate observations before and on or after the cutoff, ensuring no date overlap."""
     cutoff = pd.Timestamp(test_start)
 
     train = data[
@@ -235,6 +239,7 @@ def chronological_split(
 
 def get_xy(data):
 
+    """Return the approved predictor columns and the consumption target as separate objects."""
     X = data[FEATURES].copy()
 
     y = data[TARGET].copy()
@@ -244,6 +249,7 @@ def get_xy(data):
 
 def run_feature_engineering():
 
+    """Prepare the dataset and report feature counts, dates and train/test integrity checks."""
     daily = load_daily_data()
 
     prepared = prepare_dataset(daily)

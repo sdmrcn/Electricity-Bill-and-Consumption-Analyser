@@ -58,6 +58,7 @@ ANOMALY_FEATURES = [
 
 def build_anomaly_features(data):
 
+    """Describe observed consumption relative to historical means and variability, with safe nonzero denominators."""
     features = pd.DataFrame(index=data.index)
 
     actual = data["consumption_kwh"]
@@ -68,6 +69,7 @@ def build_anomaly_features(data):
 
     std_30 = data["rolling_std_30"]
 
+    # Protect relative deviations and standardized differences from division by near-zero historical values.
     safe_mean = mean_7.clip(lower=0.1)
 
     safe_std = std_30.clip(lower=0.1)
@@ -128,6 +130,7 @@ def create_anomaly_model(
     n_jobs=2
 ):
 
+    """Construct a reproducible Isolation Forest with a configurable contamination rate and tree count."""
     return IsolationForest(
         n_estimators=n_estimators,
         contamination=contamination,
@@ -139,6 +142,7 @@ def create_anomaly_model(
 
 def predict_anomalies(model, X):
 
+    """Convert Isolation Forest labels to binary anomaly flags and orient scores so larger means more anomalous."""
     raw_predictions = model.predict(X)
 
     # Isolation Forest:
@@ -161,6 +165,7 @@ def evaluate_anomalies(
     scores
 ):
 
+    """Validate binary labels and scores, then compute confusion counts and classification metrics; undefined metrics are NaN."""
     actual = np.asarray(y_true)
 
     predicted = np.asarray(y_pred)
@@ -264,6 +269,7 @@ def classify_direction(
     deviations
 ):
 
+    """Describe flagged observations as high, low or unspecified consumption using the signed deviation."""
     return np.where(
         predictions == 0,
         "Normal",
@@ -281,6 +287,7 @@ def classify_direction(
 
 def run_anomaly_detection():
 
+    """Train without anomaly labels on earlier observations, evaluate on the chronological test set and save results."""
     MODELS_DIR.mkdir(
         parents=True, exist_ok=True
     )

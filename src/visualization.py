@@ -63,6 +63,7 @@ plt.rcParams.update({
 
 def read_csv_checked(path, required_columns=None):
 
+    """Read a required result CSV and check its available columns."""
     path = Path(path)
 
     if not path.exists():
@@ -92,6 +93,7 @@ def read_csv_checked(path, required_columns=None):
 
 def save_figure(fig, filename, output_dir=FIGURES_DIR):
 
+    """Save a figure to the requested output directory using the project's plotting conventions."""
     output_dir = Path(output_dir)
 
     output_dir.mkdir(
@@ -129,6 +131,7 @@ def save_figure(fig, filename, output_dir=FIGURES_DIR):
 
 def create_chart(title, xlabel, ylabel):
 
+    """Create a consistently styled figure with the supplied title and axis labels."""
     fig, ax = plt.subplots()
 
     ax.set_title(title, pad=18)
@@ -144,6 +147,7 @@ def create_chart(title, xlabel, ylabel):
 
 def plot_daily_consumption(daily, output_dir=FIGURES_DIR):
 
+    """Plot mean daily household consumption and its 30-day rolling mean."""
     data = daily.copy()
 
     data["date"] = pd.to_datetime(data["date"])
@@ -197,6 +201,7 @@ def plot_daily_consumption(daily, output_dir=FIGURES_DIR):
 
 def plot_monthly_consumption(monthly, output_dir=FIGURES_DIR):
 
+    """Plot monthly total electricity consumption across all households."""
     data = monthly.copy()
 
     data["month"] = pd.to_datetime(data["month"])
@@ -240,6 +245,7 @@ def plot_monthly_consumption(monthly, output_dir=FIGURES_DIR):
 
 def plot_annual_consumption(daily, output_dir=FIGURES_DIR):
 
+    """Compare the total electricity consumed in each recorded year."""
     data = daily.copy()
 
     data["year"] = pd.to_datetime(data["date"]).dt.year
@@ -284,6 +290,7 @@ def plot_annual_consumption(daily, output_dir=FIGURES_DIR):
 
 def plot_seasonal_consumption(daily, output_dir=FIGURES_DIR):
 
+    """Compare daily energy use across the four seasons."""
     order = [
         "Winter",
         "Spring",
@@ -335,6 +342,7 @@ def plot_seasonal_consumption(daily, output_dir=FIGURES_DIR):
 
 def plot_weekday_consumption(daily, output_dir=FIGURES_DIR):
 
+    """Compare consumption patterns by day of the week."""
     data = daily.copy()
 
     data["weekday"] = (
@@ -394,6 +402,7 @@ def plot_weekday_consumption(daily, output_dir=FIGURES_DIR):
 
 def plot_household_comparison(daily, output_dir=FIGURES_DIR):
 
+    """Compare mean household usage using the synthetic household identifiers and types."""
     households = (
         daily.groupby(
             ["household_id", "household_type"],
@@ -437,6 +446,7 @@ def plot_consumption_distribution(
     output_dir=FIGURES_DIR
 ):
 
+    """Visualize the distribution of daily electricity consumption."""
     values = daily["consumption_kwh"]
 
     fig, ax = create_chart(
@@ -487,6 +497,7 @@ def plot_temperature_relationship(
     output_dir=FIGURES_DIR
 ):
 
+    """Visualize the relationship between temperature and consumption using a reproducible sample."""
     sample = daily.sample(
         n=min(10000, len(daily)),
         random_state=42
@@ -542,6 +553,7 @@ def plot_temperature_relationship(
 
 def plot_correlation_matrix(daily, output_dir=FIGURES_DIR):
 
+    """Visualize correlations between consumption and selected numerical household or weather variables."""
     columns = [
         "household_size",
         "house_area_m2",
@@ -604,6 +616,7 @@ def plot_correlation_matrix(daily, output_dir=FIGURES_DIR):
 
 def plot_tariff_comparison(summary, output_dir=FIGURES_DIR):
 
+    """Compare the simulated tariffs using their recorded average monthly bills."""
     data = summary.sort_values(
         "average_bill_tl"
     )
@@ -646,6 +659,7 @@ def plot_tariff_comparison(summary, output_dir=FIGURES_DIR):
 
 def plot_energy_savings(savings, output_dir=FIGURES_DIR):
 
+    """Visualize estimated savings across the tested consumption-reduction scenarios."""
     data = savings.sort_values("reduction_pct")
 
     fig, ax = create_chart(
@@ -690,6 +704,7 @@ def plot_consumption_predictions(
     output_dir=FIGURES_DIR
 ):
 
+    """Compare date-level mean actual and predicted consumption for the three forecasting approaches."""
     data = predictions.copy()
 
     data["date"] = pd.to_datetime(data["date"])
@@ -753,6 +768,7 @@ def plot_consumption_predictions(
 
 def plot_ml_performance(metrics, output_dir=FIGURES_DIR):
 
+    """Compare the forecasting models using their saved evaluation metrics."""
     data = metrics.sort_values("RMSE_kWh")
 
     x = np.arange(len(data))
@@ -810,6 +826,7 @@ def plot_feature_importance(
     output_dir=FIGURES_DIR
 ):
 
+    """Visualize the saved Random Forest feature importance values."""
     data = importance.copy()
 
     data.columns = [
@@ -896,6 +913,7 @@ def plot_anomaly_detection(
     output_dir=FIGURES_DIR
 ):
 
+    """Plot observed consumption against historical means and show the full-test-set confusion matrix."""
     from sklearn.metrics import confusion_matrix
 
     data = predictions.copy()
@@ -979,6 +997,7 @@ def plot_anomaly_detection(
 
 def plot_bill_predictions(bills, output_dir=FIGURES_DIR):
 
+    """Compare actual and predicted mean monthly bills for the tiered tariff."""
     data = bills[
         bills["tariff"] == "tiered"
     ].copy()
@@ -1053,6 +1072,7 @@ def plot_bill_predictions(bills, output_dir=FIGURES_DIR):
 
 def generate_all_figures(output_dir=FIGURES_DIR):
 
+    """Load the required saved data and result tables and generate all analytical figures."""
     print("=" * 65)
     print("ELECTRICITY CONSUMPTION DATA VISUALIZATION")
     print("=" * 65)

@@ -17,6 +17,7 @@ RESULTS_DIR = ROOT / "results"
 
 def load_datasets():
 
+    """Read the generated daily observations and monthly household totals."""
     daily = pd.read_csv(
         DATA_DIR / "daily_consumption.csv",
         parse_dates=["date"]
@@ -31,6 +32,7 @@ def load_datasets():
 
 def validate_dataset(data):
 
+    """Reject missing columns, invalid dates or consumption values, and duplicate household-day records."""
     required = {
         "date",
         "household_id",
@@ -78,6 +80,7 @@ def validate_dataset(data):
 
 def descriptive_statistics(data):
 
+    """Summarize consumption using population variance, quantiles and relative variability."""
     values = data["consumption_kwh"]
 
     mean = values.mean()
@@ -104,6 +107,7 @@ def descriptive_statistics(data):
 
 def yearly_analysis(daily):
 
+    """Aggregate daily records by year and calculate percentage changes in annual total energy."""
     data = daily.copy()
 
     data["year"] = data["date"].dt.year
@@ -138,6 +142,7 @@ def yearly_analysis(daily):
 
 def seasonal_analysis(daily):
 
+    """Compare seasonal consumption, temperature and the proportion of injected anomalies."""
     result = daily.groupby(
         "season", as_index=False
     ).agg(
@@ -172,6 +177,7 @@ def seasonal_analysis(daily):
 
 def household_analysis(daily):
 
+    """Compare households, including average consumption normalized by household size and floor area."""
     result = daily.groupby(
         ["household_id", "household_type"],
         as_index=False
@@ -217,6 +223,7 @@ def household_analysis(daily):
 
 def weekday_analysis(daily):
 
+    """Aggregate energy by day of the week in calendar order rather than alphabetical order."""
     data = daily.copy()
 
     data["day_name"] = (
@@ -257,6 +264,7 @@ def weekday_analysis(daily):
 
 def calculate_monthly_bills(monthly):
 
+    """Apply all five simulated tariffs to each monthly household record and store the bill components."""
     records = []
 
     for row in monthly.itertuples(index=False):
@@ -294,6 +302,7 @@ def calculate_monthly_bills(monthly):
 
 def tariff_summary(bills):
 
+    """Aggregate costs and compute the energy-weighted effective price for each tariff."""
     result = bills.groupby(
         "tariff", as_index=False
     ).agg(
@@ -306,6 +315,7 @@ def tariff_summary(bills):
         ),
     )
 
+    # Divide total cost by total energy to obtain a consumption-weighted effective tariff price.
     result["average_effective_price"] = (
         result["total_cost_tl"]
         / result["total_consumption_kwh"]
@@ -319,8 +329,10 @@ def tariff_summary(bills):
 
 def savings_analysis(monthly):
 
+    """Recalculate tiered bills under fixed percentage-reduction scenarios across all household-months."""
     records = []
 
+    # Recalculate bills for each scenario because fixed fees and cumulative tariff tiers are not proportional.
     for reduction in [5, 10, 15, 20, 25, 30]:
 
         total_energy_saving = 0
@@ -360,6 +372,7 @@ def savings_analysis(monthly):
 
 def correlation_analysis(daily):
 
+    """Compute Pearson correlations between numerical demand indicators and electricity consumption."""
     columns = [
         "household_size",
         "house_area_m2",
@@ -376,6 +389,7 @@ def correlation_analysis(daily):
 
 def run_analysis():
 
+    """Validate the data, compute descriptive and billing analyses, and save the result tables."""
     RESULTS_DIR.mkdir(
         parents=True, exist_ok=True
     )

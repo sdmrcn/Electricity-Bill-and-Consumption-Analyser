@@ -80,6 +80,7 @@ REQUIRED_FILES = {
 
 
 def read_number(prompt, maximum=None):
+    """Read a numeric menu input, rejecting non-finite, negative or out-of-range values."""
     value = float(input(prompt))
 
     if not math.isfinite(value) or value < 0:
@@ -92,12 +93,14 @@ def read_number(prompt, maximum=None):
 
 
 def confirm(message):
+    """Require an explicit yes before an operation that can modify generated outputs."""
     return input(f"{message} [y/N]: ").lower().strip() in {
         "y", "yes"
     }
 
 
 def run_module(choice):
+    """Check required artifacts, then run the selected analysis using the current Python environment."""
     for path in REQUIRED_FILES.get(choice, []):
         if not path.is_file() or path.stat().st_size == 0:
             print(f"Missing or empty file: {path.name}")
@@ -116,6 +119,7 @@ def run_module(choice):
 
 
 def show_values(values):
+    """Display a dictionary as readable labels and formatted numeric values."""
     for key, value in values.items():
         label = key.replace("_", " ").title()
 
@@ -126,6 +130,7 @@ def show_values(values):
 
 
 def load_csv_menu():
+    """Validate a monthly household CSV, summarize its consumption and optionally calculate a bill or save charts."""
     default = DATA / "sample_consumption.csv"
     print("Load a single-household CSV with one record per month (YYYY-MM).")
     path = input(f"CSV path [{default}]: ").strip()
@@ -181,6 +186,7 @@ def load_csv_menu():
 
 
 def tariff_menu():
+    """Compare the five simulated tariffs for the entered monthly consumption."""
     kwh = read_number("Monthly consumption (kWh): ")
 
     print("\nELECTRICITY TARIFF COMPARISON")
@@ -205,6 +211,7 @@ def tariff_menu():
 
 
 def time_of_use_menu():
+    """Calculate a bill from separate day, peak and night energy amounts."""
     day = read_number("Day consumption (kWh): ")
     peak = read_number("Peak consumption (kWh): ")
     night = read_number("Night consumption (kWh): ")
@@ -216,6 +223,7 @@ def time_of_use_menu():
 
 
 def savings_menu():
+    """Estimate energy and bill savings for a selected tariff and percentage reduction."""
     kwh = read_number("Monthly consumption (kWh): ")
     reduction = read_number("Reduction (%): ", 100)
 
@@ -243,6 +251,7 @@ def savings_menu():
 
 
 def display_performance():
+    """Read saved evaluation tables without retraining the forecasting or anomaly models."""
     files = [
         "regression_metrics.csv",
         "anomaly_metrics.csv",
@@ -264,6 +273,7 @@ def display_performance():
 
 
 def run_tests():
+    """Execute the pytest suite in the project directory and return whether it succeeded."""
     result = subprocess.run(
         [sys.executable, "-m", "pytest", "-q", "-W", "default"],
         cwd=ROOT
@@ -273,9 +283,11 @@ def run_tests():
 
 
 def run_pipeline():
+    """Regenerate data, run the analysis stages in dependency order and stop if a stage fails."""
     if not confirm("Regenerate data and retrain all models"):
         return
 
+    # Run data generation before analyses, forecasting before predictive billing, and visualization last.
     for choice in ["2", "3", "7", "8", "9", "10"]:
         if not run_module(choice):
             print("Pipeline stopped.")
@@ -288,6 +300,7 @@ def run_pipeline():
 
 
 def main():
+    """Dispatch menu choices and handle invalid inputs or user-requested termination."""
     actions = {
         "1": load_csv_menu,
         "4": tariff_menu,

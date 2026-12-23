@@ -6,6 +6,7 @@ from .bill import DEFAULT_TARIFF, calculate_bill
 
 
 def _finish(fig, path):
+    """Adjust figure spacing, optionally save the figure, and return it to the caller."""
     fig.tight_layout()
     if path:
         fig.savefig(path, dpi=120)
@@ -13,6 +14,7 @@ def _finish(fig, path):
 
 
 def plot_monthly_consumption(records, anomalies=(), path=None):
+    """Plot monthly usage and highlight months flagged by the historical anomaly rule."""
     fig, ax = plt.subplots(figsize=(10, 4))
     months = [r["month"] for r in records]
     ax.plot(months, [r["kwh"] for r in records], marker="o", markersize=3, label="Consumption")
@@ -29,6 +31,7 @@ def plot_monthly_consumption(records, anomalies=(), path=None):
 
 
 def plot_monthly_bills(records, tariff=DEFAULT_TARIFF, path=None):
+    """Plot simulated basic-tariff bills calculated from each month's consumption."""
     fig, ax = plt.subplots(figsize=(10, 4))
     months = [r["month"] for r in records]
     ax.bar(months, [calculate_bill(r["kwh"], tariff)["total"] for r in records])
@@ -40,6 +43,7 @@ def plot_monthly_bills(records, tariff=DEFAULT_TARIFF, path=None):
 
 
 def plot_seasonal_profile(records, path=None):
+    """Plot average consumption for each calendar month."""
     profile = seasonal_profile(records)
     fig, ax = plt.subplots(figsize=(8, 4))
     ax.bar(list(profile.keys()), list(profile.values()))

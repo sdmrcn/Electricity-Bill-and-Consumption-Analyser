@@ -77,6 +77,7 @@ def read_table(folder: Path, name: str, required: tuple[str, ...],
 
 
 def preparation_help():
+    """Explain how to generate missing analysis artifacts without automatically retraining models."""
     st.markdown("### Prepare the analysis files")
     st.write(
         "Some large generated datasets, predictions and models are intentionally "
@@ -88,25 +89,30 @@ def preparation_help():
 
 
 def title(heading, description):
+    """Display a page heading and its explanatory caption."""
     st.title(heading)
     st.caption(description)
 
 
 def metric_row(items):
+    """Render the supplied metric labels, formatted values and help text in adjacent columns."""
     for col, (label, value, detail) in zip(st.columns(len(items)), items):
         with col:
             st.metric(label, value, help=detail)
 
 
 def format_kwh(value):
+    """Format a consumption value in kilowatt-hours to one decimal place."""
     return f"{value:,.1f} kWh"
 
 
 def format_tl(value):
+    """Format a simulated monetary amount in Turkish lira to two decimal places."""
     return f"{value:,.2f} TL"
 
 
 def format_percent(value):
+    """Convert a fractional metric to a percentage with two decimal places."""
     return f"{100 * value:.2f}%"
 
 
@@ -130,6 +136,7 @@ def error_comparison(table, keys, unit):
 
 
 def monthly_data():
+    """Load and validate monthly totals, parsed dates and household-day counts."""
     cols = ("household_id", "month", "consumption_kwh", "recorded_days", "anomaly_days")
     df = read_table(DATA, "monthly_consumption.csv", cols,
                     ("consumption_kwh", "recorded_days", "anomaly_days"))
@@ -148,6 +155,7 @@ def monthly_data():
 
 
 def monthly_chart(df, heading="Monthly electricity usage"):
+    """Plot total consumption over time by summing the selected records for each month."""
     st.subheader(heading)
     monthly = df.groupby("month", as_index=False)["consumption_kwh"].sum()
     st.line_chart(monthly, x="month", y="consumption_kwh",
@@ -155,12 +163,14 @@ def monthly_chart(df, heading="Monthly electricity usage"):
 
 
 def overview():
+    """Show dataset-level consumption summaries and available seasonal and tariff results."""
     title("Electricity overview", "Household energy analytics • SE307 Programming with Python")
     df = monthly_data()
     if df is None:
         preparation_help()
         st.write("Bills & Tariffs and Energy Savings remain available without generated datasets.")
         return
+    # Use recorded household-days as the denominator for the daily average, not the number of months.
     total = df["consumption_kwh"].sum()
     period = f"{df['month'].min():%Y-%m} — {df['month'].max():%Y-%m}"
     st.markdown(
@@ -195,6 +205,7 @@ def overview():
 
 
 def consumption():
+    """Filter generated household records or validate and analyze an uploaded monthly CSV."""
     title("Consumption analysis", "Explore generated household records or analyze an anonymized monthly CSV.")
     generated, uploaded = st.tabs(["Generated dataset", "Single-household CSV"])
     with generated:
@@ -276,6 +287,7 @@ def consumption():
 
 
 def bill_details(bill):
+    """Display the individual cost components of a calculated electricity bill."""
     parts = [
         ("Energy cost", bill["energy_cost"]),
         ("Distribution fee", bill["distribution_fee"]),
@@ -288,6 +300,7 @@ def bill_details(bill):
 
 
 def bills():
+    """Apply the existing tariff functions to the user's energy inputs and visualize the comparison."""
     title("Bills & tariffs", "Calculate and compare five educational electricity tariffs using the existing Python engine.")
     compare, custom = st.tabs(["Compare tariffs", "Time-of-use calculator"])
     with compare:
@@ -334,6 +347,7 @@ def bills():
 
 
 def savings():
+    """Calculate a reduction scenario using the existing energy-saving engine."""
     title("Energy savings", "Estimate the bill reduction from a lower monthly consumption.")
     left, right = st.columns(2)
     names = {"tiered": "Six-tier", "residential": "Residential",
@@ -364,6 +378,7 @@ def savings():
 
 
 def model_performance():
+    """Display saved daily forecasting and monthly billing metrics and available prediction summaries."""
     title("Model performance", "Recorded 2026 chronological test results • lower MAE and RMSE indicate lower prediction error.")
     daily, billing = st.tabs(["Daily consumption prediction", "Monthly billing prediction"])
     with daily:
@@ -418,6 +433,7 @@ def model_performance():
 
 
 def anomaly_detection():
+    """Display evaluation metrics, the confusion matrix and observed household anomaly predictions."""
     title("Anomaly detection", "Isolation Forest • evaluation against synthetic labels on the 2026 test set")
     fields = ("precision", "recall", "f1_score", "balanced_accuracy", "true_negative",
               "false_positive", "false_negative", "true_positive")
@@ -465,6 +481,7 @@ def anomaly_detection():
 
 
 def main():
+    """Configure the Streamlit layout and route sidebar selections to the corresponding dashboard page."""
     st.set_page_config(page_title="Electricity Bill & Consumption Analyser",
                        page_icon="⚡", layout="wide", initial_sidebar_state="expanded")
     st.markdown("""

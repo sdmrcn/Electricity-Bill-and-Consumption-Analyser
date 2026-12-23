@@ -22,6 +22,7 @@ def generate(start_year=2023, years=3, base_kwh=250, seed=42):
 
 
 def write_csv(path="data/sample_consumption.csv"):
+    """Write deterministic fictional monthly consumption records to a CSV file and return its path."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="", encoding="utf-8") as f:

@@ -26,6 +26,7 @@ REQUIRED_COLUMNS = [
 
 def validate_predictions(data):
 
+    """Validate date, household and energy columns, rejecting duplicate or invalid daily records."""
     missing = [
         c for c in REQUIRED_COLUMNS
         if c not in data.columns
@@ -75,6 +76,7 @@ def validate_predictions(data):
 
 def load_predictions(path=PREDICTIONS_PATH):
 
+    """Read the saved forecasting CSV and validate it before billing calculations."""
     if not Path(path).exists():
         raise FileNotFoundError(
             f"Prediction file not found: {path}"
@@ -85,6 +87,7 @@ def load_predictions(path=PREDICTIONS_PATH):
 
 def aggregate_monthly_predictions(data):
 
+    """Sum actual and predicted daily energy by household and month, rejecting incomplete months."""
     data = validate_predictions(data)
 
     data["month"] = (
@@ -109,6 +112,7 @@ def aggregate_monthly_predictions(data):
         )
     )
 
+    # A partial month would understate its bill; require every calendar day before applying tariffs.
     monthly["expected_days"] = (
         pd.to_datetime(monthly["month"] + "-01")
         .dt.days_in_month
@@ -127,10 +131,12 @@ def aggregate_monthly_predictions(data):
 
 def calculate_predicted_bills(monthly):
 
+    """Apply identical simulated tariffs to observed and predicted monthly energy and record signed and absolute errors."""
     records = []
 
     for row in monthly.itertuples(index=False):
 
+        # Compare actual and predicted energy under the same tariff, so billing errors reflect prediction differences.
         actual_bills = {
             bill["tariff"]: bill
             for bill in compare_tariffs(row.actual_kwh)
@@ -181,6 +187,7 @@ def calculate_predicted_bills(monthly):
 
 def evaluate_bill_predictions(actual, predicted):
 
+    """Calculate monetary MAE, RMSE, bias and MAPE, excluding zero actual bills from percentage errors."""
     actual = np.asarray(actual, dtype=float)
     predicted = np.asarray(predicted, dtype=float)
 
@@ -203,6 +210,7 @@ def evaluate_bill_predictions(actual, predicted):
         raise ValueError("Negative bill values.")
 
     errors = predicted - actual
+    # Percentage error is undefined when the actual bill is zero.
     nonzero = actual > 0
 
     mae = np.mean(np.abs(errors))
@@ -232,6 +240,7 @@ def evaluate_bill_predictions(actual, predicted):
 
 def summarize_bill_performance(bills):
 
+    """Evaluate each model and tariff separately and rank their results by RMSE within each tariff."""
     records = []
 
     for (model, tariff), group in bills.groupby(
@@ -257,6 +266,7 @@ def summarize_bill_performance(bills):
 
 def calculate_annual_bills(bills):
 
+    """Sum monthly predicted and actual energy and bills per household, model, tariff and year."""
     data = bills.copy()
 
     data["year"] = data["month"].str[:4].astype(int)
@@ -290,6 +300,7 @@ def calculate_annual_bills(bills):
 
 def run_predictive_billing():
 
+    """Build, evaluate and export monthly and annual bill predictions from stored daily forecasts."""
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
     print("=" * 65)
