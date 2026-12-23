@@ -13,13 +13,33 @@
 
 ## 2. Project Overview
 
-This project is a Python-based application developed to analyse household electricity consumption, calculate electricity bills, compare tariffs, estimate energy savings, predict electricity consumption, and detect anomalies.
+This Python-based application analyses household electricity consumption, calculates electricity bills, compares tariffs, estimates energy savings, predicts electricity consumption and detects anomalies.
 
-The application combines fundamental Python programming concepts with statistical analysis, data visualization, and machine learning through a menu-driven command-line interface.
+The project combines fundamental Python programming concepts with statistical analysis, data visualization and machine learning.
+
+Two interfaces are available:
+
+- Command-line interface (CLI)
+- Interactive Streamlit web interface
+
+### Streamlit Dashboard
+
+The dashboard includes six pages:
+
+| Page | Function |
+|---|---|
+| Overview | General consumption statistics and trends |
+| Consumption Analysis | Household-based and time-based analysis |
+| Bills & Tariffs | Interactive bill calculation and tariff comparison |
+| Energy Savings | Monthly and annual energy-saving estimates |
+| Model Performance | Forecasting and billing model evaluation |
+| Anomaly Detection | Isolation Forest results and anomaly visualization |
+
+The dashboard uses the existing Python calculation and analysis modules.
 
 ## 3. Dataset and Methodology
 
-A reproducible synthetic dataset was generated using household characteristics, appliance power ratings, operating hours, and seasonal temperature variations.
+A reproducible synthetic dataset was generated using household characteristics, appliance power ratings, operating hours and seasonal temperature variations.
 
 | Dataset Property | Value |
 |---|---:|
@@ -35,15 +55,23 @@ Electricity consumption is calculated using:
 
 **Energy (kWh) = Power (W) × Time (h) / 1000**
 
-The application supports five electricity tariff models: fixed-rate, tiered, residential, commercial, and time-of-use.
+Five electricity tariff models are supported:
 
-Historical Moving Average, Linear Regression, and Random Forest are used for daily consumption forecasting. Isolation Forest is used for anomaly detection.
+- Fixed-rate
+- Six-tier
+- Residential
+- Commercial
+- Time-of-use
 
-The models are evaluated using a chronological data split, with 216,200 usable training records from 2020–2025 (after a 30-day feature warm-up per household) and 36,500 testing records from 2026.
+Historical Moving Average provides a baseline for forecasting. Linear Regression provides an interpretable predictive model, while Random Forest captures nonlinear relationships.
 
-## 4. Python Concepts and Libraries
+Isolation Forest is used for anomaly detection.
 
-### External Libraries and Tools
+The forecasting models are evaluated using a chronological split, with 216,200 usable training records from 2020–2025 and 36,500 testing records from 2026. A 30-day feature warm-up is applied per household.
+
+All household data and tariff rates are synthetic and illustrative.
+
+## 4. Python Concepts, Libraries and Tools
 
 | Library / Tool | Purpose |
 |---|---|
@@ -53,14 +81,16 @@ The models are evaluated using a chronological data split, with 216,200 usable t
 | Seaborn | Statistical visualization |
 | Scikit-learn | Machine learning and anomaly detection |
 | Joblib | Saving trained machine learning models |
-| Pytest | Automated unit testing |
-| Google Colab | Interactive project demonstration |
-| ChatGPT | AI-assisted coding, debugging, testing and documentation |
+| Streamlit | Interactive web interface |
+| Altair | Interactive dashboard charts |
+| Pytest | Automated testing |
+| Google Colab | Interactive notebook demonstration |
+| Visual Studio Code | Development and debugging |
+| ChatGPT | AI-assisted planning, coding, debugging, testing and documentation |
 
-Artificial intelligence assistance was used during development.
-The application performs its calculations, statistical analysis
-and machine learning locally in Python without relying on an
-external AI service at runtime.
+The application uses functions, modules, conditional statements, loops, data structures, file operations and exception handling.
+
+All calculations, statistical analysis and machine learning are performed locally in Python without relying on an external AI service at runtime.
 
 ## 5. Results and Validation
 
@@ -73,7 +103,7 @@ external AI service at runtime.
 | Missing Values | 0 |
 | Negative Consumption Values | 0 |
 
-### Machine Learning Performance
+### Daily Forecasting Performance
 
 | Model | MAE (kWh) | RMSE (kWh) | R² |
 |---|---:|---:|---:|
@@ -83,9 +113,30 @@ external AI service at runtime.
 
 Random Forest achieved the best daily forecasting performance, while the historical baseline achieved lower monthly billing prediction errors.
 
-Isolation Forest achieved 62.85% precision, 61.69% recall, and a 62.27% F1-score.
+### Anomaly Detection
 
-The application includes 16 analytical figures. The final submission passed 195 unit tests (187 original tests plus 8 new edge-case tests). All seven code cells of the final notebook were executed successfully in saved-results mode. Regression, anomaly and billing metrics were independently recomputed from the included prediction CSV files. The earlier demonstration was also executed in Google Colab. See `VALIDATION.md` for the scope of these checks.
+| Metric | Isolation Forest |
+|---|---:|
+| Precision | 62.85% |
+| Recall | 61.69% |
+| F1 Score | 62.27% |
+| Balanced Accuracy | 80.46% |
+
+### Automated Testing
+
+| Test Category | Passed |
+|---|---:|
+| Original Python tests | 195 |
+| Streamlit dashboard tests | 14 |
+| Total | 209 |
+
+All 209 automated tests passed in the final local test run. Eleven NumPy timedelta deprecation warnings were reported, but no tests failed.
+
+The application also includes 16 analytical figures. The notebook was previously executed successfully in saved-results mode, and regression, anomaly and billing metrics were independently recomputed from prediction CSV files.
+
+Results may differ slightly between library versions.
+
+See `VALIDATION.md` for the earlier backend validation and `DASHBOARD.md` for the dashboard design and testing.
 
 ![Machine Learning Performance](figures/13_ml_performance.png)
 
@@ -93,72 +144,133 @@ The application includes 16 analytical figures. The final submission passed 195 
 
 ## 6. Installation and Usage
 
-Extract the submission ZIP and open the inner project directory in VS Code. It contains `main.py`, `src/`, `data/`, `results/`, `models/`, `figures/` and the notebook.
+Python 3.12 is recommended.
 
-Create a fresh Python environment (recommended: Python 3.12). In Windows PowerShell, run:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe main.py
-```
-
-Alternatively, clone the repository and navigate to the project directory:
+Clone the repository:
 
 ```bash
 git clone https://github.com/sdmrcn/Electricity-Bill-and-Consumption-Analyser.git
 cd Electricity-Bill-and-Consumption-Analyser
 ```
 
-Install the required libraries:
+Create a virtual environment in Windows PowerShell:
 
-```bash
-python -m pip install -r requirements.txt
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 ```
 
-Run the application:
+Install all dependencies, including the dashboard libraries:
+
+```bash
+python -m pip install -r requirements-ui.txt
+```
+
+### Command-Line Interface
 
 ```bash
 python main.py
 ```
 
-The included datasets, trained models, CSV results, and figures are ready for demonstration. Select option 11 to see saved model performance. Option 1 expects a single-household CSV with exactly one record per month (`month,consumption_kwh`); option 3 analyses the multi-household datasets. Select option 13 and confirm only when you intend to regenerate all data, retrain the models, overwrite the saved results, and run the tests.
+Large reproducible datasets, prediction files and trained models are not stored in the GitHub repository.
 
-The included Joblib model files are snapshots from the original training environment (scikit-learn 1.10.0, as recorded in the original environment metadata). They are not loaded by the demonstration. Regenerate models with option 13 for the installed library versions instead of assuming cross-version pickle compatibility.
+On a fresh clone, select menu option 13 and confirm with `y` to regenerate the datasets, train the models, produce the results and run the tests.
 
-Run automated tests:
+This process may take several minutes.
+
+Option 11 displays saved model performance. Option 1 expects a single-household monthly CSV with the columns `month,consumption_kwh`. Option 3 analyses the multi-household datasets.
+
+### Streamlit Web Interface
+
+```bash
+python -m streamlit run app.py --server.port 8503
+```
+
+Open the application at:
+
+http://localhost:8503
+
+The bill and energy-saving calculators can operate without generated model results. The remaining analysis pages display an informative message if their required files are missing.
+
+### Run Tests
 
 ```bash
 python -m pytest -q
 ```
-Large reproducible datasets, generated prediction files and trained model files are excluded from GitHub to keep the repository manageable. These files can be regenerated using menu option 13 or the Google Colab notebook.
 
-## 7. Google Colab and Video Presentation
+## 7. Project Structure and Design
 
-**Notebook:** Open `Electricity_Analyser_Demo.ipynb` inside the extracted project folder in VS Code/Jupyter, using the project's Python environment. If running in Colab, upload and extract the complete ZIP in `/content` and open the included notebook. Run cells in order. The default uses included results, so the demonstration does not need to retrain Random Forest. Set `REGENERATE = True` in the setup cell to rebuild the full analysis.
+```text
+Electricity-Bill-and-Consumption-Analyser/
+├── app.py
+├── main.py
+├── src/
+├── tests/
+├── data/
+├── figures/
+├── results/
+├── models/
+├── .streamlit/
+├── Electricity_Analyser_Demo.ipynb
+├── requirements.txt
+├── requirements-ui.txt
+├── DASHBOARD.md
+├── VALIDATION.md
+└── README.md
+```
 
-**Google Colab Notebook:
+The `src/` directory contains the Python calculation, data processing, analysis and machine learning modules.
 
-[Open in Google Colab](https://colab.research.google.com/github/sdmrcn/Electricity-Bill-and-Consumption-Analyser/blob/main/Electricity_Analyser_Demo.ipynb) 
+The `main.py` file provides the original command-line interface.
 
-**Google Colab:**(https://colab.research.google.com/drive/12aSh6YNIhakSRqjvM_CJlrYg1PBPyiDw?usp=sharing)
+The `app.py` file provides the Streamlit dashboard and reuses the existing Python calculation modules rather than duplicating their logic.
 
-**Video Presentation:**
+The `tests/` directory contains automated tests for the core application and dashboard.
 
-- Google Drive Link:
+This modular design separates the calculation logic from the user interface, improving maintainability, testing and readability.
 
-## 8. Individual Contribution and AI Usage
+Large generated files and model artifacts can be recreated using the application.
+
+## 8. Google Colab and Video Presentation
+
+The notebook provides an additional interactive demonstration. Follow its setup and execution instructions.
+
+- [Open Notebook from GitHub in Google Colab](https://colab.research.google.com/github/sdmrcn/Electricity-Bill-and-Consumption-Analyser/blob/main/Electricity_Analyser_Demo.ipynb)
+- [Google Colab Notebook](https://colab.research.google.com/drive/12aSh6YNIhakSRqjvM_CJlrYg1PBPyiDw?usp=sharing)
+
+### Video Presentation
+
+- Language: English
+- Planned duration: approximately 5 minutes
+- Google Drive Link: To be added before submission.
+
+## 9. Individual Contribution and AI Usage
 
 This project was completed as an individual course project by Şerife Sude Mercan.
 
-Project responsibilities included implementation, data analysis, testing, debugging, visualization, documentation, and repository management.
+Project responsibilities included:
 
-Generative AI assistance was used during project planning, code development, debugging, test preparation. The student executed the application, tested its functionality, and reviewed the results.
+- Project planning and repository management
+- Python application implementation
+- Synthetic dataset generation and analysis
+- Electricity tariff and billing calculations
+- Machine learning and anomaly detection
+- Data visualization
+- Streamlit dashboard
+- Testing, debugging and documentation
 
-## 9. Conclusion and Limitations
+Generative AI assistance was used during project planning, code development, dashboard implementation, debugging, test preparation and documentation.
 
-The project demonstrates the practical application of Python programming to electricity consumption analysis, billing calculations, statistical analysis, and machine learning.
+The student executed the application, tested its functionality and reviewed the results.
 
-The dataset and electricity tariffs are synthetic and illustrative. The forecasting method uses rolling daily predictions based on prior observations and assumes the forecast-day temperature is available. Monthly bills are retrospective aggregations of rolling daily predictions, not fixed-origin annual forecasts. Therefore, the results do not represent official electricity bills or validated real-world forecasts.
+## 10. Conclusion and Limitations
 
-Future improvements may include real smart meter data, official electricity tariffs, and real-world model validation.
+The project demonstrates the practical application of Python programming to electricity consumption analysis, billing calculations, statistical analysis, machine learning and interactive visualization.
+
+The dataset and electricity tariffs are synthetic and illustrative.
+
+The forecasting method uses rolling daily predictions based on prior observations and assumes that the forecast-day temperature is available. Monthly bills are retrospective aggregations of rolling daily predictions, not fixed-origin annual forecasts.
+
+The results do not represent official electricity bills or validated real-world forecasts. Detected anomalies are statistical observations and do not necessarily indicate physical faults.
+
+Future improvements may include real smart-meter data, official electricity tariffs and real-world model validation.
