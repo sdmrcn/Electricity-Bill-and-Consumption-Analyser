@@ -14,13 +14,13 @@ The earlier backend validation retained the existing generated datasets, predict
 |---|---:|
 | Initial backend tests | 187 / 187 |
 | Additional backend tests | 8 / 8 |
-| Streamlit dashboard tests | 14 / 14 |
-| Final total | 209 / 209 |
+| Streamlit dashboard tests | 22 / 22 |
+| Final total | 217 / 217 |
 
 Final local test result:
 
 ```text
-209 passed, 11 warnings in 16.81s
+217 passed, 11 warnings in 19.81s
 ```
 
 The warnings concern NumPy timedelta deprecation in the machine learning feature-processing module. No tests failed.
@@ -62,6 +62,8 @@ The dashboard includes:
 - Anomaly Detection
 
 The dashboard also launched successfully in the student's local Windows environment, where the anomaly detection results were displayed.
+
+Eight additional tests verify time aggregation, budget status, interactive filtering and missing daily data handling.
 
 The interface reuses the existing Python modules rather than duplicating their calculation logic.
 

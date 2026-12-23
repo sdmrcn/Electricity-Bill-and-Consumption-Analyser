@@ -25,12 +25,12 @@ minutes. Then reopen or refresh the dashboard.
 
 ## Interface
 
-- **Overview:** synthetic household totals, consumption trend, seasonal usage
+- **Overview:** synthetic household totals, daily, weekly and monthly consumption trends, seasonal usage
   and recorded tariff comparison.
 - **Consumption Analysis:** household/year filtering, CSV download, local
   sample CSV analysis and validation of uploaded anonymous monthly CSVs.
 - **Bills & Tariffs:** five-tariff comparison, detailed bill components and
-  separately entered day, peak and night consumption.
+  separately entered day, peak and night consumption, and interactive monthly budget planning.
 - **Energy Savings:** simulated monthly and annual savings for a chosen
   reduction and tariff.
 - **Model Performance:** saved consumption and billing evaluation metrics,
@@ -45,6 +45,8 @@ uploaded. The upload is validated through a temporary file that is removed
 after reading.
 
 ## Design
+
+The interface uses a dark navy and amber theme with semantic colors for energy, comparison, savings and anomalies. The budget planner uses the existing simulated tariff calculations.
 
 `app.py` calls the existing tariff and savings functions and uses the
 existing CSV loader and historical analysis functions. Other pages read
@@ -62,10 +64,10 @@ python -m pytest -q
 
 The new optional dashboard test module uses Streamlit AppTest to verify six
 navigation pages, bill calculations, zero consumption, time-of-use periods,
-three savings scenarios and graceful handling of missing generated files.
+three savings scenarios and graceful handling of missing generated files. Eight additional tests cover time aggregation and interactive budget planning.
 
 Validation on the available project snapshot: 195 existing tests plus
-14 dashboard tests passed (209 total) with Python 3.12 and Streamlit
+22 dashboard tests passed (217 total) with Python 3.12 and Streamlit
 1.53.0. A pytest dependency deprecation warning was reported by the test
 environment; no test failed. Results may differ slightly between library
 versions. Full model retraining is not required to launch the dashboard.

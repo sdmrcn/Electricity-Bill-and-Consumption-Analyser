@@ -28,10 +28,12 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 RESULTS = ROOT / "results"
 
-TEAL = "#087E8B"
-BLUE = "#285B9C"
-CORAL = "#BC654A"
-INK = "#172B42"
+# Energy, comparison, anomaly and observed-value colors for the dark theme.
+TEAL = "#F59E0B"
+BLUE = "#60A5FA"
+CORAL = "#F87171"
+INK = "#F1F5F9"
+GREEN = "#34D399"
 
 PAGES = (
     "Overview",
@@ -94,11 +96,16 @@ def title(heading, description):
     st.caption(description)
 
 
-def metric_row(items):
-    """Render the supplied metric labels, formatted values and help text in adjacent columns."""
-    for col, (label, value, detail) in zip(st.columns(len(items)), items):
+def metric_row(items, accents=None, prefix="metrics"):
+    """Render metrics, optionally applying a semantic color to each card."""
+    for index, (col, (label, value, detail)) in enumerate(zip(st.columns(len(items)), items)):
         with col:
-            st.metric(label, value, help=detail)
+            if accents is None:
+                st.metric(label, value, help=detail)
+            else:
+                # A keyed container scopes custom colors to this metric only.
+                with st.container(key=f"accent_{accents[index]}_{prefix}_{index}"):
+                    st.metric(label, value, help=detail)
 
 
 def format_kwh(value):
@@ -162,6 +169,74 @@ def monthly_chart(df, heading="Monthly electricity usage"):
                   x_label="Month", y_label="Consumption (kWh)", color=TEAL)
 
 
+def aggregate_energy(frame, granularity):
+    """Sum household energy by day, Monday-start week, or calendar month."""
+    if granularity not in {"Daily", "Weekly", "Monthly"}:
+        raise ValueError("Unsupported time aggregation.")
+    dates = pd.to_datetime(frame["date"], errors="raise")
+    if dates.isna().any():
+        raise ValueError("Missing dates.")
+    energy = pd.to_numeric(frame["consumption_kwh"], errors="raise")
+    if not np.isfinite(energy.to_numpy(dtype=float)).all() or (energy < 0).any():
+        raise ValueError("Invalid consumption values.")
+    if granularity == "Daily":
+        periods = dates.dt.normalize()
+    elif granularity == "Weekly":
+        # Weeks begin on Monday; the edges of a dataset may be partial weeks.
+        periods = dates.dt.to_period("W-SUN").dt.start_time
+    else:
+        periods = dates.dt.to_period("M").dt.start_time
+    return (pd.DataFrame({"period": periods, "consumption_kwh": energy})
+            .groupby("period", as_index=False)["consumption_kwh"].sum()
+            .sort_values("period").reset_index(drop=True))
+
+
+def daily_data():
+    """Read recorded household-day energy; reject duplicates before aggregation."""
+    cols = ("date", "household_id", "consumption_kwh")
+    df = read_table(DATA, "daily_consumption.csv", cols, ("consumption_kwh",))
+    if df is None:
+        return None
+    try:
+        df = df[list(cols)].copy()
+        df["date"] = pd.to_datetime(df["date"], format="%Y-%m-%d", errors="raise")
+        if (df["date"].isna().any() or df["household_id"].isna().any()
+                or df.duplicated(["date", "household_id"]).any()
+                or (df["consumption_kwh"] < 0).any()):
+            raise ValueError("Missing IDs, duplicate days, or invalid consumption.")
+        return df
+    except (TypeError, ValueError) as exc:
+        st.warning(f"Daily dataset is invalid: {exc}")
+        return None
+
+
+def overview_trend(monthly):
+    """Show total energy at the selected recorded time resolution."""
+    st.subheader("Consumption over time")
+    granularity = st.selectbox("Time aggregation", ["Daily", "Weekly", "Monthly"],
+                               index=2, key="overview_granularity")
+    if granularity == "Monthly":
+        source = monthly.rename(columns={"month": "date"})
+    else:
+        source = daily_data()
+        if source is None:
+            st.info("Choose Monthly or regenerate the daily dataset with CLI option 13.")
+            return
+    trend = aggregate_energy(source, granularity)
+    axis_label = {"Daily": "Date", "Weekly": "Week starting Monday", "Monthly": "Month"}[granularity]
+    chart = alt.Chart(trend).mark_line(color=TEAL, strokeWidth=2.3).encode(
+        x=alt.X("period:T", title=axis_label),
+        y=alt.Y("consumption_kwh:Q", title=f"{granularity} total energy (kWh)",
+                scale=alt.Scale(zero=True)),
+        tooltip=[alt.Tooltip("period:T", title="Period start", format="%Y-%m-%d"),
+                 alt.Tooltip("consumption_kwh:Q", title="Total (kWh)", format=",.2f")],
+    ).properties(height=305)
+    st.altair_chart(chart, width="stretch")
+    st.caption(f"{len(trend):,} recorded {granularity.lower()} periods across all households."
+               + (" First or last weeks may contain fewer than seven recorded days."
+                  if granularity == "Weekly" else ""))
+
+
 def overview():
     """Show dataset-level consumption summaries and available seasonal and tariff results."""
     title("Electricity overview", "Household energy analytics • SE307 Programming with Python")
@@ -175,15 +250,15 @@ def overview():
     period = f"{df['month'].min():%Y-%m} — {df['month'].max():%Y-%m}"
     st.markdown(
         f"<div class='period'><span>SYNTHETIC DATASET</span><strong>{period}</strong>"
-        f"<span>Monthly aggregation</span></div>", unsafe_allow_html=True
+        f"<span>Historical simulation</span></div>", unsafe_allow_html=True
     )
     metric_row([
-        ("Households", f"{df['household_id'].nunique():,}", "Distinct synthetic household identifiers."),
         ("Total energy", format_kwh(total), "Sum of monthly consumption across all households."),
+        ("Households", f"{df['household_id'].nunique():,}", "Distinct synthetic household identifiers."),
         ("Avg. daily use", f"{total / df['recorded_days'].sum():.2f} kWh", "Total energy divided by recorded household-days."),
         ("Synthetic anomalies", f"{int(df['anomaly_days'].sum()):,}", "Injected abnormal household-days, not model predictions."),
-    ])
-    monthly_chart(df, "Consumption over time")
+    ], accents=["energy", "info", "neutral", "alert"], prefix="overview")
+    overview_trend(df)
     left, right = st.columns(2)
     with left:
         st.subheader("Seasonal patterns")
@@ -299,10 +374,47 @@ def bill_details(bill):
                  column_config={"Amount (TL)": st.column_config.NumberColumn(format="%.2f")})
 
 
+def budget_panel(calculated):
+    """Compare a user-entered monthly budget with a simulated bill, not a real invoice."""
+    st.subheader("Monthly budget")
+    col1, col2 = st.columns(2)
+    with col1:
+        chosen = st.selectbox("Budget tariff", [b["tariff_name"] for b in calculated],
+                              key="budget_tariff")
+    with col2:
+        limit = st.number_input("Monthly budget (TL)", min_value=1.0, max_value=10000000.0,
+                                value=1000.0, step=50.0, key="monthly_budget")
+    cost = next(b["total"] for b in calculated if b["tariff_name"] == chosen)
+    ratio = cost / limit
+    difference = limit - cost
+    metric_row([
+        ("Simulated bill", format_tl(cost), "Bill for the entered consumption and selected tariff."),
+        ("Budget", format_tl(limit), "Your illustrative monthly spending limit."),
+        ("Budget used", f"{ratio * 100:,.1f}%", "Simulated bill divided by the spending limit."),
+    ], accents=["energy", "info", "alert" if ratio > 1 else "energy" if ratio >= .8 else "saving"],
+       prefix="budget")
+    # Cap the bar at 100%, but keep the full percentage and over-budget amount visible.
+    bar_percent = min(100.0, ratio * 100)
+    color = CORAL if ratio > 1 else TEAL if ratio >= .8 else GREEN
+    st.markdown(
+        f'<div class="budget-track" role="progressbar" aria-label="Budget used" '
+        f'aria-valuemin="0" aria-valuemax="100" aria-valuenow="{bar_percent:.1f}">'
+        f'<div style="width:{bar_percent:.3f}%;background:{color}"></div></div>',
+        unsafe_allow_html=True)
+    if ratio > 1:
+        st.error(f"Over budget by {format_tl(-difference)}.")
+    elif ratio >= .8:
+        st.warning(f"Near budget limit. Remaining: {format_tl(difference)}.")
+    else:
+        st.success(f"Within budget. Remaining: {format_tl(difference)}.")
+    st.caption("Illustrative monthly estimate using the consumption entered in Compare tariffs. "
+               "This is not a utility invoice or a forecast.")
+
+
 def bills():
     """Apply the existing tariff functions to the user's energy inputs and visualize the comparison."""
     title("Bills & tariffs", "Calculate and compare five educational electricity tariffs using the existing Python engine.")
-    compare, custom = st.tabs(["Compare tariffs", "Time-of-use calculator"])
+    compare, custom, budget = st.tabs(["Compare tariffs", "Time-of-use calculator", "Budget planner"])
     with compare:
         kwh = st.number_input("Monthly consumption (kWh)", min_value=0.0,
                               max_value=100000.0, value=250.0, step=10.0)
@@ -313,7 +425,7 @@ def bills():
             ("Lowest simulated bill", format_tl(best), "Lowest total or a tie across the five simulated tariffs."),
             ("Best tariff", winners[0] if len(winners) == 1 else "Tie", ", ".join(winners)),
             ("Highest simulated bill", format_tl(calculated[-1]["total"]), "Largest total in the comparison."),
-        ])
+        ], accents=["saving", "energy", "alert"], prefix="tariffs")
         frame = pd.DataFrame(calculated)
         chart = alt.Chart(frame).mark_bar(color=TEAL, cornerRadiusEnd=3).encode(
             x=alt.X("total:Q", title="Total bill (TL)", scale=alt.Scale(zero=True)),
@@ -344,6 +456,8 @@ def bills():
             ("Total bill", format_tl(result["total"]), "Simulated tariff total."),
         ])
         bill_details(result)
+    with budget:
+        budget_panel(calculated)
 
 
 def savings():
@@ -362,7 +476,7 @@ def savings():
         ("Energy saved", format_kwh(result["saved_kwh"]), "Monthly consumption difference."),
         ("Monthly saving", format_tl(result["monthly_saving"]), "Difference in simulated monthly bills."),
         ("Estimated annual saving", format_tl(result["annual_saving"]), "Assumes 12 identical months."),
-    ])
+    ], accents=["energy", "saving", "saving"], prefix="savings")
     a, b = st.columns(2)
     with a:
         st.subheader("Consumption")
@@ -486,18 +600,32 @@ def main():
                        page_icon="⚡", layout="wide", initial_sidebar_state="expanded")
     st.markdown("""
     <style>
-    .block-container {max-width: 1320px; padding-top: 2.4rem; padding-bottom: 2.5rem;}
-    [data-testid="stMetric"] {background: white; border: 1px solid #D6E2E9;
-        border-radius: .75rem; padding: 1rem 1.15rem; min-height: 116px;}
-    [data-testid="stMetricValue"] {font-size: clamp(1.1rem, 1.55vw, 1.45rem); font-weight: 650; color: #142B43;}
-    [data-testid="stSidebar"] {border-right: 1px solid #D6E2E9;}
-    .side-brand {font-size: 1.22rem; font-weight: 750; letter-spacing:-.03em; line-height:1.22;
-        margin: .25rem 0 .15rem; color: #16314B;}
-    .side-caption {font-size:.82rem;color:#45617A;margin:0 0 1.5rem;}
-    .period {display:flex;flex-wrap:wrap;gap:.85rem;align-items:center;
-      background:#16314B;color:#fff;padding:.9rem 1.15rem;border-radius:.7rem;margin:.75rem 0 1rem;}
-    .period span {font-size:.73rem;color:#BFE4E7;font-weight:600;}
+    .block-container {max-width:1320px; padding-top:2.4rem; padding-bottom:2.5rem;}
+    [data-testid="stMetric"] {background:#1E293B; border:1px solid #334155;
+        border-radius:.8rem; padding:1rem 1.15rem; min-height:116px;}
+    [data-testid="stMetricValue"] {font-size:clamp(1.1rem,1.55vw,1.45rem);
+        font-weight:650; color:#F1F5F9; font-variant-numeric:tabular-nums;}
+    [class*="st-key-accent_energy_"] [data-testid="stMetric"] {border-top:3px solid #F59E0B;}
+    [class*="st-key-accent_energy_"] [data-testid="stMetricValue"] {color:#FBBF24;}
+    [class*="st-key-accent_info_"] [data-testid="stMetric"] {border-top:3px solid #60A5FA;}
+    [class*="st-key-accent_info_"] [data-testid="stMetricValue"] {color:#93C5FD;}
+    [class*="st-key-accent_neutral_"] [data-testid="stMetric"] {border-top:3px solid #94A3B8;}
+    [class*="st-key-accent_alert_"] [data-testid="stMetric"] {border-top:3px solid #F87171;}
+    [class*="st-key-accent_alert_"] [data-testid="stMetricValue"] {color:#FCA5A5;}
+    [class*="st-key-accent_saving_"] [data-testid="stMetric"] {border-top:3px solid #34D399;}
+    [class*="st-key-accent_saving_"] [data-testid="stMetricValue"] {color:#6EE7B7;}
+    [data-testid="stSidebar"] {border-right:1px solid #334155;}
+    .side-brand {font-size:1.22rem; font-weight:750; letter-spacing:-.03em; line-height:1.22;
+        margin:.25rem 0 .15rem; color:#FBBF24;}
+    .side-caption {font-size:.82rem; color:#CBD5E1; margin:0 0 1.5rem;}
+    .period {display:flex; flex-wrap:wrap; gap:.85rem; align-items:center; background:#1E293B;
+        border:1px solid #334155; color:#F1F5F9; padding:.9rem 1.15rem;
+        border-radius:.7rem; margin:.75rem 0 1rem;}
+    .period span {font-size:.73rem; color:#FBBF24; font-weight:600;}
     .period strong {font-size:1.08rem;}
+    .budget-track {background:#334155; width:100%; height:18px; border-radius:9px;
+        margin:.8rem 0; overflow:hidden;}
+    .budget-track > div {height:100%; border-radius:9px;}
     h1 {letter-spacing:-.035em;}
     </style>
     """, unsafe_allow_html=True)

@@ -28,14 +28,16 @@ The dashboard includes six pages:
 
 | Page | Function |
 |---|---|
-| Overview | General consumption statistics and trends |
+| Overview | Consumption statistics and daily, weekly and monthly trends |
 | Consumption Analysis | Household-based and time-based analysis |
-| Bills & Tariffs | Interactive bill calculation and tariff comparison |
+| Bills & Tariffs | Bill calculation, tariff comparison and monthly budget planning |
 | Energy Savings | Monthly and annual energy-saving estimates |
 | Model Performance | Forecasting and billing model evaluation |
 | Anomaly Detection | Isolation Forest results and anomaly visualization |
 
 The dashboard uses the existing Python calculation and analysis modules.
+
+The dark navy and amber theme highlights energy usage, savings and anomalies. Recorded consumption can be grouped by day, week or month. The budget planner compares a user-defined monthly limit with the simulated bill.
 
 ## 3. Dataset and Methodology
 
@@ -127,10 +129,10 @@ Random Forest achieved the best daily forecasting performance, while the histori
 | Test Category | Passed |
 |---|---:|
 | Original Python tests | 195 |
-| Streamlit dashboard tests | 14 |
-| Total | 209 |
+| Streamlit dashboard tests | 22 |
+| Total | 217 |
 
-All 209 automated tests passed in the final local test run. Eleven NumPy timedelta deprecation warnings were reported, but no tests failed.
+All 217 automated tests passed in the final local test run. Eleven NumPy timedelta deprecation warnings were reported, but no tests failed.
 
 The application also includes 16 analytical figures. The notebook was previously executed successfully in saved-results mode, and regression, anomaly and billing metrics were independently recomputed from prediction CSV files.
 
