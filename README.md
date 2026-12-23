@@ -139,7 +139,9 @@ Large reproducible datasets, generated prediction files and trained model files 
 
 **Google Colab Notebook:
 
-[Open in Google Colab](https://colab.research.google.com/github/sdmrcn/Electricity-Bill-and-Consumption-Analyser/blob/main/Electricity_Analyser_Demo.ipynb)
+[Open in Google Colab](https://colab.research.google.com/github/sdmrcn/Electricity-Bill-and-Consumption-Analyser/blob/main/Electricity_Analyser_Demo.ipynb) 
+
+**Google Colab:**(https://colab.research.google.com/drive/12aSh6YNIhakSRqjvM_CJlrYg1PBPyiDw?usp=sharing)
 
 **Video Presentation:**
 
