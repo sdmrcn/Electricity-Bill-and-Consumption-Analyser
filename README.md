@@ -28,10 +28,7 @@ Two interfaces are available:
 
 ### Electricity Overview
 
-<<<<<<< HEAD
 ![Electricity Overview](figures/dashboard_overview.png)
-=======
->>>>>>> 70119b6 (Display dashboard screenshots in README)
 
 The dashboard includes seven pages:
 
