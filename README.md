@@ -24,6 +24,12 @@ Two interfaces are available:
 
 ### Streamlit Dashboard
 
+## Dashboard Screenshots
+
+### Electricity Overview
+
+![Electricity Overview](figures/dashboard_overview.png)
+
 The dashboard includes seven pages:
 
 | Page | Function |
@@ -41,6 +47,8 @@ The dashboard uses the existing Python calculation and analysis modules.
 The dashboard uses a dark navy theme with emerald-green and gold accents, uniform metric cards, interactive area charts with readable date labels, and a confusion-matrix heatmap. Heatmap labels show record counts; colors show proportions within each actual-label row. Monthly percentage changes are calculated from the recorded data. Recorded consumption can be grouped by day, week or month.
 
 ### Appliance Calculator
+
+![Appliance Calculator](figures/appliance_calculator.webp)
 
 Users can add or remove example appliances and specify rated power (W), equivalent daily operating hours, quantity, and a billing period (1–31 days). The calculator uses the existing energy formula:
 
