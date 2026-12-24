@@ -265,15 +265,13 @@ Large generated files and model artifacts can be recreated using the application
 
 ## 8. Development Environment and Video Presentation
 
-The primary development and demonstration environment is Visual Studio Code with the local Streamlit dashboard. The notebook provides an optional additional demonstration and is not required to run the project. Follow its setup and execution instructions if using it.
-
-- [Open Notebook from GitHub in Google Colab](https://colab.research.google.com/github/sdmrcn/Electricity-Bill-and-Consumption-Analyser/blob/main/Electricity_Analyser_Demo.ipynb)
-- [Google Colab Notebook](https://colab.research.google.com/drive/12aSh6YNIhakSRqjvM_CJlrYg1PBPyiDw?usp=sharing)
+The project was developed and tested using Visual Studio Code.
+The interactive dashboard runs locally using Streamlit.
 
 ### Video Presentation
 
 - Language: English
-- Planned duration: approximately 5 minutes
+- Duration: 5 minutes
 - Google Drive Link: To be added before submission.
 
 ## 9. Individual Contribution and AI Usage
