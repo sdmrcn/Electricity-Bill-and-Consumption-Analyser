@@ -276,3 +276,34 @@ The forecasting method uses rolling daily predictions based on prior observation
 The results do not represent official electricity bills or validated real-world forecasts. Detected anomalies are statistical observations and do not necessarily indicate physical faults.
 
 Future improvements may include real smart-meter data, official electricity tariffs and real-world model validation.
+
+## Dashboard enhancement: appliance calculator
+
+The Streamlit dashboard now includes seven pages. The **Appliance Calculator**
+supports a fictional household's appliance list, quantity, rated power, equivalent
+daily hours and a billing period (1–31 days). It calculates energy in Python using
+the existing appliance energy formula and compares the total with the existing
+five hypothetical tariffs. The appliance list is session-only and is not added
+to the generated dataset. Monthly tariff thresholds are fixed simulation
+parameters, not prorated official rates.
+
+The refreshed interface uses a dark slate and emerald-green and gold theme, uniform
+metric cards, an area chart with date tooltips, readable model names and a
+confusion-matrix heatmap. Monthly percentage changes use the recorded data,
+not invented values. The heatmap labels are counts; cell colors show the
+proportion within each actual-label class.
+
+The primary development and demonstration environment is local VS Code. Colab is
+optional and is not required to run the CLI or dashboard.
+
+Run in VS Code:
+
+```powershell
+python -m pip install -r requirements-ui.txt
+python -m streamlit run app.py
+python -m pytest -q
+```
+
+The enhancement adds 16 tests to the prior 217-test suite. All 233 tests passed
+on the reviewed development snapshot; rerun locally to verify the installed
+environment. The original datasets, models, Colab notebook and CLI are unchanged.

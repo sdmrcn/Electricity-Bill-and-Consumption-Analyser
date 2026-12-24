@@ -75,3 +75,27 @@ versions. Full model retraining is not required to launch the dashboard.
 ChatGPT assistance was used for the optional interface implementation,
 debugging, testing and documentation. The interface uses the local Python
 calculation engine, not an external AI service.
+
+## Appliance calculator and visual refresh
+
+- `src/appliance_calculator.py`: validates the appliance list and calculates
+  each row's daily and period kWh using `calculate_energy` from
+  `src/appliance_profiles.py`. Multiplying by quantity and days gives the
+  period consumption; no per-device rounding is applied before totaling.
+- `app.py`: the `appliance_calculator()` page builds a form, stores examples
+  in Streamlit session state, supports adding/removing devices, calls
+  `compare_tariffs` on the total, and displays the bill breakdown, table and
+  energy distribution donut chart. The new page works without generated files.
+- `overview_trend()`: groups the existing data by the requested period and
+  draws an Altair area chart with actual values in tooltips and adaptive axis labels.
+- `anomaly_detection()`: displays the actual saved confusion counts as a 2x2
+  heatmap; color is normalized within each actual-label row to show the
+  imbalanced anomaly class clearly.
+- `error_comparison()`: horizontal model labels improve readability.
+- `.streamlit/config.toml`: dark slate, emerald green and gold, and minimal toolbar.
+- `tests/test_appliance_calculator.py`: 16 tests cover formulas, input
+  validation and actual Streamlit controls.
+
+Existing fictional tariff prices and machine-learning results are unchanged.
+All 233 tests passed on the reviewed development snapshot (217 previous + 16
+new). Re-run tests on the installed project to verify.

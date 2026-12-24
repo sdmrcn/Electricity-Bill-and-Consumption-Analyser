@@ -17,6 +17,8 @@ import pandas as pd
 import streamlit as st
 
 from src import analysis
+from src.appliance_calculator import calculate_appliance_consumption
+from src.appliance_profiles import APPLIANCE_PROFILES
 from src.data_loader import load_consumption
 from src.tariffs import (
     calculate_savings,
@@ -29,16 +31,17 @@ DATA = ROOT / "data"
 RESULTS = ROOT / "results"
 
 # Energy, comparison, anomaly and observed-value colors for the dark theme.
-TEAL = "#F59E0B"
-BLUE = "#60A5FA"
+TEAL = "#34D399"
+BLUE = "#FBBF24"
 CORAL = "#F87171"
-INK = "#F1F5F9"
+INK = "#F8FAFC"
 GREEN = "#34D399"
 
 PAGES = (
     "Overview",
     "Consumption Analysis",
     "Bills & Tariffs",
+    "Appliance Calculator",
     "Energy Savings",
     "Model Performance",
     "Anomaly Detection",
@@ -97,13 +100,13 @@ def title(heading, description):
 
 
 def metric_row(items, accents=None, prefix="metrics"):
-    """Render metrics, optionally applying a semantic color to each card."""
+    """Render uniform metric cards with optional semantic container keys."""
     for index, (col, (label, value, detail)) in enumerate(zip(st.columns(len(items)), items)):
         with col:
             if accents is None:
                 st.metric(label, value, help=detail)
             else:
-                # A keyed container scopes custom colors to this metric only.
+                # Keyed containers keep the semantic roles available for styling.
                 with st.container(key=f"accent_{accents[index]}_{prefix}_{index}"):
                     st.metric(label, value, help=detail)
 
@@ -131,7 +134,8 @@ def error_comparison(table, keys, unit):
     metric_labels = {keys[0]: "MAE", keys[1]: "RMSE"}
     chart_data["Metric"] = chart_data["Metric"].map(metric_labels)
     chart = alt.Chart(chart_data).mark_bar(cornerRadiusEnd=3).encode(
-        x=alt.X("model:N", title=None, sort=ordered["model"].tolist()),
+        x=alt.X("model:N", title=None, sort=ordered["model"].tolist(),
+                axis=alt.Axis(labelAngle=0, labelLimit=180)),
         xOffset=alt.XOffset("Metric:N", sort=["MAE", "RMSE"]),
         y=alt.Y("Error:Q", title=f"Prediction error ({unit})", scale=alt.Scale(zero=True)),
         color=alt.Color("Metric:N", scale=alt.Scale(domain=["MAE", "RMSE"],
@@ -224,8 +228,17 @@ def overview_trend(monthly):
             return
     trend = aggregate_energy(source, granularity)
     axis_label = {"Daily": "Date", "Weekly": "Week starting Monday", "Monthly": "Month"}[granularity]
-    chart = alt.Chart(trend).mark_line(color=TEAL, strokeWidth=2.3).encode(
-        x=alt.X("period:T", title=axis_label),
+    # Use sparse year labels for a multi-year view; shorter views retain useful dates.
+    span_days = (trend["period"].max() - trend["period"].min()).days
+    date_axis = (alt.Axis(format="%Y", tickCount={"interval": "year", "step": 1},
+                          labelOverlap=True)
+                 if span_days >= 730 else
+                 alt.Axis(format="%b %Y" if span_days >= 90 else "%b %d",
+                          tickCount=6, labelOverlap=True))
+    chart = alt.Chart(trend).mark_area(
+        color=TEAL, opacity=.16, line={"color": TEAL, "strokeWidth": 2.3}
+    ).encode(
+        x=alt.X("period:T", title=axis_label, axis=date_axis),
         y=alt.Y("consumption_kwh:Q", title=f"{granularity} total energy (kWh)",
                 scale=alt.Scale(zero=True)),
         tooltip=[alt.Tooltip("period:T", title="Period start", format="%Y-%m-%d"),
@@ -243,7 +256,7 @@ def overview():
     df = monthly_data()
     if df is None:
         preparation_help()
-        st.write("Bills & Tariffs and Energy Savings remain available without generated datasets.")
+        st.write("Bills & Tariffs, Appliance Calculator and Energy Savings remain available without generated datasets.")
         return
     # Use recorded household-days as the denominator for the daily average, not the number of months.
     total = df["consumption_kwh"].sum()
@@ -259,6 +272,13 @@ def overview():
         ("Synthetic anomalies", f"{int(df['anomaly_days'].sum()):,}", "Injected abnormal household-days, not model predictions."),
     ], accents=["energy", "info", "neutral", "alert"], prefix="overview")
     overview_trend(df)
+    # Compare two actual consecutive recorded months; never fabricate KPI deltas.
+    monthly_totals = df.groupby("month")["consumption_kwh"].sum().sort_index()
+    if len(monthly_totals) >= 2:
+        previous, latest = monthly_totals.index[-2:]
+        if (latest.to_period("M") - previous.to_period("M")).n == 1 and monthly_totals.iloc[-2] > 0:
+            change = (monthly_totals.iloc[-1] / monthly_totals.iloc[-2] - 1) * 100
+            st.caption(f"Recorded monthly change: {latest:%b %Y} vs {previous:%b %Y}: {change:+.1f}% (all households).")
     left, right = st.columns(2)
     with left:
         st.subheader("Seasonal patterns")
@@ -395,7 +415,7 @@ def budget_panel(calculated):
        prefix="budget")
     # Cap the bar at 100%, but keep the full percentage and over-budget amount visible.
     bar_percent = min(100.0, ratio * 100)
-    color = CORAL if ratio > 1 else TEAL if ratio >= .8 else GREEN
+    color = CORAL if ratio > 1 else "#F59E0B" if ratio >= .8 else GREEN
     st.markdown(
         f'<div class="budget-track" role="progressbar" aria-label="Budget used" '
         f'aria-valuemin="0" aria-valuemax="100" aria-valuenow="{bar_percent:.1f}">'
@@ -458,6 +478,99 @@ def bills():
         bill_details(result)
     with budget:
         budget_panel(calculated)
+
+
+
+def appliance_calculator():
+    """Estimate a fictional household's usage from user-entered appliance assumptions."""
+    title("Appliance calculator", "Estimate energy from device power, quantity and equivalent daily operating hours.")
+    state_key = "appliance_simulation"
+    if state_key not in st.session_state:
+        # Initial data are example devices, not readings from a real household.
+        st.session_state[state_key] = [
+            {"name": name.replace("_", " ").title(), "watt": APPLIANCE_PROFILES[name][0],
+             "hours": APPLIANCE_PROFILES[name][1], "count": 1}
+            for name in ("refrigerator", "washing_machine", "television", "laptop", "lighting")
+        ]
+
+    options = ["Custom appliance", *APPLIANCE_PROFILES]
+    profile = st.selectbox("Appliance profile", options,
+                           format_func=lambda name: name.replace("_", " ").title(),
+                           key="appliance_profile")
+    default_w, default_h = APPLIANCE_PROFILES.get(profile, (1000, 2.0))
+    # The form submits all appliance values together rather than adding rows on reruns.
+    with st.form("add_appliance"):
+        name = st.text_input("Appliance name",
+                             value="" if profile == "Custom appliance" else profile.replace("_", " ").title(),
+                             key=f"appliance_name_{profile}", max_chars=80)
+        c1, c2, c3 = st.columns(3)
+        power = c1.number_input("Power (W)", 1.0, 100000.0, float(default_w),
+                                 key=f"appliance_power_{profile}")
+        hours = c2.number_input("Hours per day", 0.0, 24.0, float(default_h), step=.1,
+                                 key=f"appliance_hours_{profile}")
+        count = c3.number_input("Quantity", 1, 100, 1, key="appliance_quantity")
+        if st.form_submit_button("Add appliance"):
+            if name.strip():
+                st.session_state[state_key].append(
+                    {"name": name.strip(), "watt": power, "hours": hours, "count": count})
+            else:
+                st.warning("Enter an appliance name.")
+
+    items = st.session_state[state_key]
+    if items:
+        col1, col2 = st.columns([3, 1])
+        selected = col1.selectbox("Remove an appliance", range(len(items)),
+                                  format_func=lambda i: f"{i + 1}. {items[i]['name']}",
+                                  key="appliance_remove_index")
+        if col2.button("Remove selected", key="appliance_remove"):
+            items.pop(selected)
+            st.rerun()
+    if st.button("Clear list", key="appliance_clear"):
+        st.session_state[state_key] = []
+        items = st.session_state[state_key]
+        st.rerun()
+
+    days = st.number_input("Billing period (days)", 1, 31, 30, key="appliance_days")
+    if not items:
+        st.info("Add an appliance to start the estimate.")
+        return
+
+    # Calculate energy with the original physics function and reuse the existing tariffs.
+    frame = calculate_appliance_consumption(items, days)
+    total = float(frame["Period energy (kWh)"].sum())
+    tariffs = compare_tariffs(total)
+    tariff = st.selectbox("Simulated tariff", [bill["tariff_name"] for bill in tariffs],
+                          key="appliance_tariff")
+    bill = next(bill for bill in tariffs if bill["tariff_name"] == tariff)
+    metric_row([
+        ("Daily energy", format_kwh(total / days), "Total modeled energy across all entered appliances."),
+        ("Period energy", format_kwh(total), f"Daily energy multiplied by {days} days."),
+        ("Estimated bill", format_tl(bill["total"]), "Calculated once for the total energy."),
+    ])
+    left, right = st.columns([1.4, 1])
+    with left:
+        st.subheader("Appliance consumption")
+        st.dataframe(frame, hide_index=True, width="stretch",
+                     column_config={col: st.column_config.NumberColumn(format="%.2f")
+                                    for col in ("Daily energy (kWh)", "Period energy (kWh)")})
+    with right:
+        st.subheader("Energy distribution")
+        if total > 0:
+            grouped = frame.groupby("Appliance", as_index=False)["Period energy (kWh)"].sum()
+            chart = alt.Chart(grouped).mark_arc(innerRadius=56, outerRadius=105).encode(
+                theta=alt.Theta("Period energy (kWh):Q"),
+                color=alt.Color("Appliance:N", legend=alt.Legend(orient="bottom")),
+                tooltip=["Appliance:N", alt.Tooltip("Period energy (kWh):Q", format=".2f")],
+            ).properties(height=290)
+            st.altair_chart(chart, width="stretch")
+        else:
+            st.info("All entered devices currently have zero energy use.")
+    st.subheader("Bill breakdown")
+    bill_details(bill)
+    st.caption("Fictional tariff rates and fixed monthly tier thresholds; not a real utility invoice. "
+               "Time-of-use estimates assume 45% day, 35% peak and 20% night usage. "
+               "Use equivalent operating hours (for example, a refrigerator cycles on and off). "
+               "Entries stay in this browser session and do not modify the dataset or trained models.")
 
 
 def savings():
@@ -561,14 +674,32 @@ def anomaly_detection():
             ("Balanced accuracy", format_percent(row["balanced_accuracy"]), "Mean of normal and anomaly recall."),
         ])
         st.subheader("Confusion matrix")
-        matrix = pd.DataFrame([
-            [int(row["true_negative"]), int(row["false_positive"])],
-            [int(row["false_negative"]), int(row["true_positive"])],
-        ], index=["Actual normal", "Actual anomaly"],
-            columns=["Predicted normal", "Predicted anomaly"])
-        st.dataframe(matrix.style.background_gradient(cmap="Blues", axis=None).format("{:,}"),
-                     width="stretch")
-        st.caption("Rows = actual synthetic labels; columns = predicted labels.")
+        # Display counts in each cell; normalize the color within actual-label rows
+        # so the smaller anomaly class is visible, despite substantial imbalance.
+        matrix = pd.DataFrame({
+            "Actual": ["Normal", "Normal", "Anomaly", "Anomaly"],
+            "Predicted": ["Normal", "Anomaly", "Normal", "Anomaly"],
+            "Count": [int(row["true_negative"]), int(row["false_positive"]),
+                      int(row["false_negative"]), int(row["true_positive"])],
+        })
+        denominators = matrix.groupby("Actual")["Count"].transform("sum")
+        matrix["Row share"] = (matrix["Count"] / denominators.replace(0, np.nan)).fillna(0)
+        chart = alt.Chart(matrix).encode(
+            x=alt.X("Predicted:N", title="Predicted label", sort=["Normal", "Anomaly"],
+                    axis=alt.Axis(labelAngle=0)),
+            y=alt.Y("Actual:N", title="Actual synthetic label", sort=["Normal", "Anomaly"]),
+            tooltip=["Actual:N", "Predicted:N",
+                     alt.Tooltip("Count:Q", format=","),
+                     alt.Tooltip("Row share:Q", format=".1%")],
+        )
+        cells = chart.mark_rect(stroke="#334155", strokeWidth=2, cornerRadius=6).encode(
+            color=alt.Color("Row share:Q", title="Share within actual label",
+                            scale=alt.Scale(domain=[0, 1], range=["#1E293B", "#047857"]),
+                            legend=alt.Legend(format=".0%")))
+        labels = chart.mark_text(color=INK, fontSize=22, fontWeight="bold").encode(
+            text=alt.Text("Count:Q", format=","))
+        st.altair_chart((cells + labels).properties(height=240), width="stretch")
+        st.caption("Numbers are record counts. Color indicates the share within each actual-label row.")
     rows = read_table(RESULTS, "anomaly_predictions.csv",
                       ("date", "household_id", "consumption_kwh", "historical_mean_kwh", "predicted_anomaly", "actual_anomaly"),
                       ("consumption_kwh", "historical_mean_kwh", "predicted_anomaly", "actual_anomaly"))
@@ -601,27 +732,18 @@ def main():
     st.markdown("""
     <style>
     .block-container {max-width:1320px; padding-top:2.4rem; padding-bottom:2.5rem;}
-    [data-testid="stMetric"] {background:#1E293B; border:1px solid #334155;
-        border-radius:.8rem; padding:1rem 1.15rem; min-height:116px;}
+    [data-testid="stMetric"] {background:#1E293B; border:1px solid rgba(255,255,255,.10);
+        border-radius:.8rem; padding:1.15rem 1.25rem; min-height:116px;}
     [data-testid="stMetricValue"] {font-size:clamp(1.1rem,1.55vw,1.45rem);
-        font-weight:650; color:#F1F5F9; font-variant-numeric:tabular-nums;}
-    [class*="st-key-accent_energy_"] [data-testid="stMetric"] {border-top:3px solid #F59E0B;}
-    [class*="st-key-accent_energy_"] [data-testid="stMetricValue"] {color:#FBBF24;}
-    [class*="st-key-accent_info_"] [data-testid="stMetric"] {border-top:3px solid #60A5FA;}
-    [class*="st-key-accent_info_"] [data-testid="stMetricValue"] {color:#93C5FD;}
-    [class*="st-key-accent_neutral_"] [data-testid="stMetric"] {border-top:3px solid #94A3B8;}
-    [class*="st-key-accent_alert_"] [data-testid="stMetric"] {border-top:3px solid #F87171;}
-    [class*="st-key-accent_alert_"] [data-testid="stMetricValue"] {color:#FCA5A5;}
-    [class*="st-key-accent_saving_"] [data-testid="stMetric"] {border-top:3px solid #34D399;}
-    [class*="st-key-accent_saving_"] [data-testid="stMetricValue"] {color:#6EE7B7;}
-    [data-testid="stSidebar"] {border-right:1px solid #334155;}
+        font-weight:700; color:#F8FAFC; font-variant-numeric:tabular-nums;}
+    [data-testid="stSidebar"] {border-right:1px solid rgba(255,255,255,.10);}
     .side-brand {font-size:1.22rem; font-weight:750; letter-spacing:-.03em; line-height:1.22;
-        margin:.25rem 0 .15rem; color:#FBBF24;}
+        margin:.25rem 0 .15rem; color:#34D399;}
     .side-caption {font-size:.82rem; color:#CBD5E1; margin:0 0 1.5rem;}
     .period {display:flex; flex-wrap:wrap; gap:.85rem; align-items:center; background:#1E293B;
-        border:1px solid #334155; color:#F1F5F9; padding:.9rem 1.15rem;
+        border:1px solid rgba(255,255,255,.10); color:#F8FAFC; padding:.9rem 1.15rem;
         border-radius:.7rem; margin:.75rem 0 1rem;}
-    .period span {font-size:.73rem; color:#FBBF24; font-weight:600;}
+    .period span {font-size:.73rem; color:#34D399; font-weight:600;}
     .period strong {font-size:1.08rem;}
     .budget-track {background:#334155; width:100%; height:18px; border-radius:9px;
         margin:.8rem 0; overflow:hidden;}
@@ -643,6 +765,7 @@ def main():
         "Overview": overview,
         "Consumption Analysis": consumption,
         "Bills & Tariffs": bills,
+        "Appliance Calculator": appliance_calculator,
         "Energy Savings": savings,
         "Model Performance": model_performance,
         "Anomaly Detection": anomaly_detection,

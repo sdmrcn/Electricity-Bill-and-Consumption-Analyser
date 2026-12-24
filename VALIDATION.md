@@ -114,3 +114,12 @@ Forecasting results do not constitute independently validated real-world electri
 Statistical anomalies do not establish physical equipment faults.
 
 The application operates locally in Python without requiring an external AI service at runtime.
+
+## Appliance calculator and dashboard refresh validation
+
+On the reviewed development snapshot, 233 tests passed: 217 existing tests plus
+16 appliance calculator tests, covering energy calculations, quantities, period
+length, invalid inputs, and Streamlit form/navigation behavior. One pytest
+dependency deprecation warning was reported; no test failed. The models were
+not retrained and no data or prediction files were replaced. Repeat the tests
+locally after installation to confirm the student's environment.
