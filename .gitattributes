@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# Exclude the demonstration notebook from language statistics
+Electricity_Analyser_Demo.ipynb linguist-documentation=true
