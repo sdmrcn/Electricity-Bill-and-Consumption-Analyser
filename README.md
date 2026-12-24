@@ -28,7 +28,10 @@ Two interfaces are available:
 
 ### Electricity Overview
 
+<<<<<<< HEAD
 ![Electricity Overview](figures/dashboard_overview.png)
+=======
+>>>>>>> 70119b6 (Display dashboard screenshots in README)
 
 The dashboard includes seven pages:
 
@@ -45,16 +48,6 @@ The dashboard includes seven pages:
 The dashboard uses the existing Python calculation and analysis modules.
 
 The dashboard uses a dark navy theme with emerald-green and gold accents, uniform metric cards, interactive area charts with readable date labels, and a confusion-matrix heatmap. Heatmap labels show record counts; colors show proportions within each actual-label row. Monthly percentage changes are calculated from the recorded data. Recorded consumption can be grouped by day, week or month.
-
-### Dashboard Screenshots
-
-#### Dashboard Overview
-
-![Dashboard Overview](figures/dashboard_overview.png)
-
-#### Appliance Calculator
-
-![Appliance Calculator](figures/appliance_calculator.webp)
 
 ### Appliance Calculator
 
@@ -322,3 +315,13 @@ The forecasting method uses rolling daily predictions based on prior observation
 The results do not represent official electricity bills or validated real-world forecasts. Detected anomalies are statistical observations and do not necessarily indicate physical faults.
 
 Future improvements may include real smart-meter data, official electricity tariffs and real-world model validation.
+
+## Dashboard Screenshots
+
+### Electricity Overview
+
+![Electricity Overview](figures/dashboard_overview.png)
+
+### Appliance Calculator
+
+![Appliance Calculator](figures/appliance_calculator.webp)
