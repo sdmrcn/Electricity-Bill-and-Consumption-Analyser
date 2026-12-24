@@ -1,4 +1,4 @@
-# Electricity Bill and Consumption Analyser
+c# Electricity Bill and Consumption Analyser
 
 ## 1. Project Information
 
