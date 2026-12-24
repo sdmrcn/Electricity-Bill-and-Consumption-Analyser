@@ -46,6 +46,16 @@ The dashboard uses the existing Python calculation and analysis modules.
 
 The dashboard uses a dark navy theme with emerald-green and gold accents, uniform metric cards, interactive area charts with readable date labels, and a confusion-matrix heatmap. Heatmap labels show record counts; colors show proportions within each actual-label row. Monthly percentage changes are calculated from the recorded data. Recorded consumption can be grouped by day, week or month.
 
+### Dashboard Screenshots
+
+#### Dashboard Overview
+
+![Dashboard Overview](figures/dashboard_overview.png)
+
+#### Appliance Calculator
+
+![Appliance Calculator](figures/appliance_calculator.webp)
+
 ### Appliance Calculator
 
 ![Appliance Calculator](figures/appliance_calculator.webp)
